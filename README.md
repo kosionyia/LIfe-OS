@@ -1,6 +1,6 @@
 # Kaira OS
 
-Kaira OS is a private, single-owner app for planning goals, logging habits and reviewing progress. The starter verifies the app and database target before owner authentication and the first logging flow are built.
+Kaira OS is a private, single-owner app for planning goals, logging habits and reviewing progress. Email and password sign-in opens the private Today page for the designated owner.
 
 ## Run locally
 
@@ -41,6 +41,20 @@ If Docker is unavailable, use a separate hosted development project with test da
 
 Set the matching `KAIRA_ENV`, project URL and publishable key within each Vercel environment. Set both `SUPABASE_DEVELOPMENT_PROJECT_REF` and `SUPABASE_PRODUCTION_PROJECT_REF` in Preview and Production so builds can check the URL against the designated project and reject duplicate project refs. Keep Vercel system environment variables exposed so startup can compare `KAIRA_ENV` to `VERCEL_ENV`. Use the same designated project refs in both environments. [Vercel environment variables](https://vercel.com/docs/environment-variables) · [Vercel system variables](https://vercel.com/docs/environment-variables/system-environment-variables)
 
-## First feature
+## Assign the owner
 
-Connect the development Supabase project, add the owner-only schema and authentication, and verify that anonymous and non-owner sessions are denied. Then wire up the first real mobile workflow from sign-in to category, scheduled habit, numeric entry and Today progress. See the [PRD](./kaira-os-prd.md) and [two-day plan](./mvp-two-day-plan.md).
+Apply the migrations to the running local database.
+
+```sh
+npx supabase migration up --local
+```
+
+In [local Supabase Studio](http://127.0.0.1:54323), create a confirmed user under **Authentication → Users**. Copy that user’s UID and run this statement in Studio’s SQL Editor, replacing `OWNER_USER_UID` with the UID.
+
+```sql
+insert into public.profiles (id) values ('OWNER_USER_UID');
+```
+
+The database allows one owner profile. The app checks that profile on the server before rendering Today, and database row-level security gives the owner alone permission to read it. For a hosted environment, apply the migration there and assign the UID created in that environment. Keep public sign-up disabled in that project's Auth settings.
+
+Open `http://127.0.0.1:3000/login` and sign in. You should land on **Today**. After signing out, opening `/app` should take you back to sign-in.
