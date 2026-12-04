@@ -62,3 +62,7 @@ Open `http://127.0.0.1:3000/login` and sign in. You should land on **Today**. Af
 ## Create a category
 
 From **Today**, select **Manage categories**, enter a name, and select **Save category**. The saved category appears below the form and stays there after a refresh. Category names are trimmed and must be unique for the owner, regardless of capitalization.
+
+## Create a daily habit
+
+From **Today**, select **Manage habits**. Enter a habit name, choose one of your categories, and enter a positive daily target and its unit. For example, save **Skipping** under **Fitness** with a target of **200** and the unit **skips**. The habit and target appear on both **Habits** and **Today**.

@@ -3,15 +3,18 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { signOut } from "@/app/auth-actions";
 import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
+import { listDailyHabits } from "./habits/data";
+import { HabitList } from "./habits/habit-list";
 
 export const metadata: Metadata = { title: "Today | Kaira OS" };
 export const dynamic = "force-dynamic";
 
 export default async function TodayPage({ searchParams }: PageProps<"/app">) {
-  const ownerId = await getOwnerId(await createSupabaseServerClient());
-  if (!ownerId) redirect("/login");
+  const supabase = await createSupabaseServerClient();
+  const ownerId = await getOwnerId(supabase);
+  if (!supabase || !ownerId) redirect("/login");
 
-  const { error } = await searchParams;
+  const [{ error }, habits] = await Promise.all([searchParams, listDailyHabits(supabase, ownerId)]);
 
   return (
     <main className="mx-auto w-full max-w-3xl px-6 py-12">
@@ -26,12 +29,24 @@ export default async function TodayPage({ searchParams }: PageProps<"/app">) {
       {error === "sign-out" && (
         <p role="alert" className="mt-4 text-sm text-red-700 dark:text-red-300">Sign-out failed. Try again.</p>
       )}
-      <Link
-        className="mt-8 inline-flex rounded-md border border-neutral-300 px-4 py-2.5 text-sm font-medium dark:border-neutral-700"
-        href="/app/categories"
-      >
-        Manage categories
-      </Link>
+      <nav aria-label="Manage plans" className="mt-8 flex flex-wrap gap-3">
+        <Link className="rounded-md border border-neutral-300 px-4 py-2.5 text-sm font-medium dark:border-neutral-700" href="/app/habits">
+          Manage habits
+        </Link>
+        <Link className="rounded-md border border-neutral-300 px-4 py-2.5 text-sm font-medium dark:border-neutral-700" href="/app/categories">
+          Manage categories
+        </Link>
+      </nav>
+      <section aria-labelledby="daily-habits-heading" className="mt-8 space-y-3">
+        <h2 id="daily-habits-heading" className="text-xl font-semibold">Daily habits</h2>
+        {habits.error ? (
+          <p role="alert" className="text-sm">Couldn’t load habits. Refresh to try again.</p>
+        ) : habits.data.length > 0 ? (
+          <HabitList habits={habits.data} />
+        ) : (
+          <p className="text-sm text-neutral-600 dark:text-neutral-400">Your daily habits will appear here after you save them.</p>
+        )}
+      </section>
     </main>
   );
 }
