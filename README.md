@@ -58,3 +58,7 @@ insert into public.profiles (id) values ('OWNER_USER_UID');
 The database allows one owner profile. The app checks that profile on the server before rendering Today, and database row-level security gives the owner alone permission to read it. For a hosted environment, apply the migration there and assign the UID created in that environment. Keep public sign-up disabled in that project's Auth settings.
 
 Open `http://127.0.0.1:3000/login` and sign in. You should land on **Today**. After signing out, opening `/app` should take you back to sign-in.
+
+## Create a category
+
+From **Today**, select **Manage categories**, enter a name, and select **Save category**. The saved category appears below the form and stays there after a refresh. Category names are trimmed and must be unique for the owner, regardless of capitalization.

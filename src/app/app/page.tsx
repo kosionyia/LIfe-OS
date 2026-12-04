@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { signOut } from "@/app/auth-actions";
 import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
@@ -25,6 +26,12 @@ export default async function TodayPage({ searchParams }: PageProps<"/app">) {
       {error === "sign-out" && (
         <p role="alert" className="mt-4 text-sm text-red-700 dark:text-red-300">Sign-out failed. Try again.</p>
       )}
+      <Link
+        className="mt-8 inline-flex rounded-md border border-neutral-300 px-4 py-2.5 text-sm font-medium dark:border-neutral-700"
+        href="/app/categories"
+      >
+        Manage categories
+      </Link>
     </main>
   );
 }
