@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createHabit } from "./actions";
 import { listDailyHabits } from "./data";
 import { HabitList } from "./habit-list";
+import { quantityInputLimits } from "./quantity";
 import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Habits | Kaira OS" };
@@ -64,7 +65,7 @@ export default async function HabitsPage({ searchParams }: PageProps<"/app/habit
             </label>
             <label className="text-sm font-medium" htmlFor="habit-target">
               Daily target
-              <input className={fieldClass} id="habit-target" name="daily_target" type="number" min="0.001" max="999999999.999" step="0.001" required />
+              <input className={fieldClass} id="habit-target" name="daily_target" type="number" inputMode="decimal" {...quantityInputLimits} required />
             </label>
             <label className="text-sm font-medium" htmlFor="habit-unit">
               Unit

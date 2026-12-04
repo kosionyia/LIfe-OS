@@ -66,3 +66,7 @@ From **Today**, select **Manage categories**, enter a name, and select **Save ca
 ## Create a daily habit
 
 From **Today**, select **Manage habits**. Enter a habit name, choose one of your categories, and enter a positive daily target and its unit. For example, save **Skipping** under **Fitness** with a target of **200** and the unit **skips**. The habit and target appear on both **Habits** and **Today**.
+
+## Log a daily habit
+
+On **Today**, select **Log** next to a habit, enter the amount you just did, and select **Save entry**. Add another entry whenever you do more. For a target of 200 skips, separate entries of 120 and 80 add up to **200 / 200 skips**, with **Completed today** shown once. Totals use the Africa/Lagos calendar day. A retried submission counts once.
