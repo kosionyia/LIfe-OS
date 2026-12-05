@@ -10,6 +10,8 @@ export type Goal = {
   horizon: Horizon;
   starts_on: string | null;
   ends_on: string | null;
+  completed_at: string | null;
+  archived_at: string | null;
   category: { name: string };
 };
 
@@ -18,7 +20,7 @@ export type Task = GoalItem & { milestone_id: string | null };
 
 function goalsQuery(supabase: SupabaseClient, ownerId: string) {
   return supabase.from("goals")
-    .select("id, category_id, edit_revision, parent_goal_id, title, horizon, starts_on, ends_on, category:categories!inner(name)")
+    .select("id, category_id, edit_revision, parent_goal_id, title, horizon, starts_on, ends_on, completed_at, archived_at, category:categories!inner(name)")
     .eq("owner_id", ownerId);
 }
 

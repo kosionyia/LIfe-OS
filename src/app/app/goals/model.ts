@@ -25,6 +25,26 @@ export function formatDate(value: string) {
   return dateFormatter.format(new Date(`${value}T00:00:00Z`));
 }
 
+export const goalStatusLabels = { active: "Active", completed: "Completed", archived: "Archived" } as const;
+
+export function getGoalStatus(goal: { completed_at: string | null; archived_at: string | null }) {
+  if (goal.archived_at) return "archived";
+  return goal.completed_at ? "completed" : "active";
+}
+
+export const goalStatusActions = {
+  complete: { label: "Complete goal", message: "Goal completed." },
+  reopen: { label: "Reopen goal", message: "Goal reopened." },
+  archive: { label: "Archive goal", message: "Goal archived." },
+  restore: { label: "Restore goal", message: "Goal restored." },
+} as const;
+
+export type GoalStatusAction = keyof typeof goalStatusActions;
+
+export function isGoalStatusAction(value: unknown): value is GoalStatusAction {
+  return typeof value === "string" && Object.hasOwn(goalStatusActions, value);
+}
+
 export type GoalItemKind = "milestone" | "task";
 
 export function isGoalItemKind(value: string): value is GoalItemKind {

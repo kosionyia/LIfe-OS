@@ -4,7 +4,7 @@ import { inputClass } from "./styles";
 
 export function GoalFields({ categories, parents, initial }: {
   categories: { id: string; name: string }[];
-  parents: Pick<Goal, "id" | "title" | "horizon">[];
+  parents: Pick<Goal, "id" | "title" | "horizon" | "archived_at">[];
   initial?: Goal;
 }) {
   return (
@@ -33,7 +33,9 @@ export function GoalFields({ categories, parents, initial }: {
         Parent goal (optional)
         <select className={inputClass} name="parent_goal_id" defaultValue={initial?.parent_goal_id ?? ""}>
           <option value="">No parent goal</option>
-          {parents.map((goal) => <option key={goal.id} value={goal.id}>{goal.title} ({horizons[goal.horizon]})</option>)}
+          {parents.map((goal) => (
+            <option key={goal.id} value={goal.id}>{goal.title} ({horizons[goal.horizon]}{goal.archived_at ? ", archived" : ""})</option>
+          ))}
         </select>
       </label>
       <div className="grid gap-4 sm:grid-cols-2">

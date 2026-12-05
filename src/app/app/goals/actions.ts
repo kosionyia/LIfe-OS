@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { isUuid } from "@/lib/ids";
 import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
 import { goalItemTable } from "./data";
-import { isCalendarDate, isGoalItemKind, isHorizon } from "./model";
+import { isCalendarDate, isGoalItemKind, isGoalStatusAction, isHorizon } from "./model";
 
 function field(data: FormData, name: string) {
   const value = data.get(name);
@@ -14,6 +14,12 @@ function field(data: FormData, name: string) {
 
 function titleIsValid(title: string) {
   return title.length > 0 && title.length <= 120 && !/\p{Cc}/u.test(title);
+}
+
+function readRevision(formData: FormData) {
+  const value = field(formData, "edit_revision");
+  const revision = Number(value);
+  return /^\d{1,10}$/.test(value) && revision <= 2147483647 ? revision : null;
 }
 
 async function requireOwner() {
@@ -78,15 +84,15 @@ export async function editGoal(formData: FormData) {
   if (!isUuid(goalId)) redirect("/app/goals");
 
   const path = `/app/goals/${goalId}/edit`;
-  const revision = field(formData, "edit_revision");
-  if (!/^\d{1,10}$/.test(revision) || Number(revision) > 2147483647) redirect(`${path}?status=stale`);
+  const revision = readRevision(formData);
+  if (revision === null) redirect(`${path}?status=stale`);
 
   const { values, error: invalid } = readGoalFields(formData);
   if (!values) redirect(`${path}?status=${invalid}`);
 
   const { data: result, error } = await supabase.rpc("edit_goal", {
     p_goal_id: goalId,
-    p_expected_revision: Number(revision),
+    p_expected_revision: revision,
     p_title: values.title,
     p_category_id: values.category_id,
     p_horizon: values.horizon,
@@ -104,6 +110,32 @@ export async function editGoal(formData: FormData) {
   revalidatePath("/app/goals/[goalId]", "page");
   revalidatePath(path);
   redirect(`/app/goals/${goalId}?status=goal-updated`);
+}
+
+export async function setGoalStatus(formData: FormData) {
+  const { supabase } = await requireOwner();
+  const goalId = field(formData, "goal_id");
+  if (!isUuid(goalId)) redirect("/app/goals");
+
+  const path = `/app/goals/${goalId}`;
+  const action = formData.get("goal_status_action");
+  const revision = readRevision(formData);
+  if (!isGoalStatusAction(action) || revision === null) redirect(`${path}?status=goal-status-failed`);
+
+  const { data: result, error } = await supabase.rpc("set_goal_status", {
+    p_goal_id: goalId,
+    p_expected_revision: revision,
+    p_action: action,
+  });
+
+  if (result === "missing") redirect("/app/goals");
+  if (result === "stale" || result === "archived") redirect(`${path}?status=goal-status-changed`);
+  if (error || result !== "saved") redirect(`${path}?status=goal-status-failed`);
+
+  revalidatePath("/app/goals", "page");
+  revalidatePath(path);
+  revalidatePath(`${path}/edit`);
+  redirect(`${path}?goalAction=${action}`);
 }
 
 export async function createGoalItem(formData: FormData) {

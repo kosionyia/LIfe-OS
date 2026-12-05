@@ -4,8 +4,9 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { isUuid } from "@/lib/ids";
 import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
+import { setGoalStatus } from "../actions";
 import { getGoal, listChildGoals, listMilestones, listTasks } from "../data";
-import { formatDate, horizons } from "../model";
+import { type GoalStatusAction, formatDate, getGoalStatus, goalStatusActions, goalStatusLabels, horizons, isGoalStatusAction } from "../model";
 import { linkClass } from "../styles";
 import { GoalItems } from "./goal-items";
 
@@ -14,6 +15,8 @@ export const dynamic = "force-dynamic";
 
 const feedback = new Map([
   ["goal-updated", "Goal updated."],
+  ["goal-status-failed", "Couldn’t update the goal status. Try again."],
+  ["goal-status-changed", "This goal changed since you opened it. Use the available actions below."],
   ["milestone-saved", "Milestone saved."],
   ["task-saved", "Task saved."],
   ["milestone-invalid", "Enter a milestone title and check the due date."],
@@ -44,30 +47,45 @@ export default async function GoalPage({ params, searchParams }: PageProps<"/app
     );
   }
 
-  const [{ status, retry }, parent, children, milestones, tasks] = await Promise.all([
+  const [{ status, retry, goalAction }, parent, children, milestones, tasks] = await Promise.all([
     searchParams,
     goal.parent_goal_id ? getGoal(supabase, ownerId, goal.parent_goal_id) : null,
     listChildGoals(supabase, ownerId, goalId),
     listMilestones(supabase, ownerId, goalId),
     listTasks(supabase, ownerId, goalId),
   ]);
-  const message = typeof status === "string" ? feedback.get(status) : undefined;
+  const goalStatus = getGoalStatus(goal);
+  const actions: GoalStatusAction[] = goalStatus === "archived" ? ["restore"] : [goalStatus === "completed" ? "reopen" : "complete", "archive"];
+  const changedStatus = isGoalStatusAction(goalAction) ? goalStatusActions[goalAction].message : undefined;
+  const message = changedStatus ?? (typeof status === "string" ? feedback.get(status) : undefined);
+  const isSuccess = changedStatus || status === "goal-updated" || status === "milestone-saved" || status === "task-saved";
+  const buttonClass = "inline-flex rounded-md border border-neutral-300 px-3 py-2 text-sm font-medium dark:border-neutral-700";
+  const backPath = goalStatus === "active" ? "/app/goals" : `/app/goals?view=${goalStatus}`;
 
   return (
     <main className="mx-auto w-full max-w-3xl space-y-8 px-6 py-12">
       <header className="space-y-2 wrap-break-word">
-        <Link className={`${linkClass} text-sm`} href="/app/goals">Back to Goals</Link>
+        <Link className={`${linkClass} text-sm`} href={backPath}>Back to Goals</Link>
         <h1 className="text-4xl font-semibold tracking-tight">{goal.title}</h1>
-        <p className="text-sm text-neutral-600 dark:text-neutral-400">{horizons[goal.horizon]} · {goal.category.name}</p>
+        <p className="text-sm text-neutral-600 dark:text-neutral-400">{horizons[goal.horizon]} · {goal.category.name} · {goalStatusLabels[goalStatus]}</p>
         {goal.starts_on && <p className="text-sm">Starts <time dateTime={goal.starts_on}>{formatDate(goal.starts_on)}</time></p>}
         {goal.ends_on && <p className="text-sm">Ends <time dateTime={goal.ends_on}>{formatDate(goal.ends_on)}</time></p>}
         {parent?.data && <p className="text-sm">Parent <Link className={linkClass} href={`/app/goals/${parent.data.id}`}>{parent.data.title}</Link></p>}
-        <Link className="inline-flex rounded-md border border-neutral-300 px-3 py-2 text-sm font-medium dark:border-neutral-700" href={`/app/goals/${goalId}/edit`}>
-          Edit goal
-        </Link>
+        <div className="flex flex-wrap gap-2 pt-2">
+          <Link className={buttonClass} href={`/app/goals/${goalId}/edit`}>Edit goal</Link>
+          <form className="flex flex-wrap gap-2" action={setGoalStatus}>
+            <input type="hidden" name="goal_id" value={goal.id} />
+            <input type="hidden" name="edit_revision" value={goal.edit_revision} />
+            {actions.map((action) => (
+              <button className={buttonClass} type="submit" key={action} name="goal_status_action" value={action}>
+                {goalStatusActions[action].label}
+              </button>
+            ))}
+          </form>
+        </div>
       </header>
 
-      {message && <p role={status === "goal-updated" || status === "milestone-saved" || status === "task-saved" ? "status" : "alert"} className="text-sm">{message}</p>}
+      {message && <p role={isSuccess ? "status" : "alert"} className="text-sm">{message}</p>}
       {parent?.error || children.error ? (
         <p role="alert" className="text-sm">Couldn’t load linked goals. Refresh to try again.</p>
       ) : children.data && children.data.length > 0 ? (
