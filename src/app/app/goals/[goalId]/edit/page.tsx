@@ -13,6 +13,7 @@ export const dynamic = "force-dynamic";
 
 const feedback = new Map([
   ["invalid", "Enter a title and choose a time horizon."],
+  ["invalid-progress", "Choose a progress type."],
   ["invalid-link", "Choose one of your categories and, if needed, an existing parent goal."],
   ["invalid-dates", "Check the date range. Custom dates require a start and end date, and undated goals leave both blank."],
   ["cycle", "Choose a parent outside this goal’s own branch."],

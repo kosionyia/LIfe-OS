@@ -78,3 +78,5 @@ From **Today**, select **Manage goals**. Choose a category and time horizon, the
 Select **Edit goal** on a goal’s detail page to update its title, category, time horizon, dates, or parent. The goal keeps its milestones and tasks when you save.
 
 Use **Complete goal** or **Reopen goal** on the goal page to move it between **Active** and **Completed**. **Archive goal** moves it to **Archived**. **Restore goal** returns it to its previous status with its links, milestones, and tasks intact.
+
+Choose **Done or undone** or **Milestones** under **Progress type** when creating or editing a goal. Existing goals start with **Done or undone**. Milestone progress gives each milestone equal weight, so completing two out of four shows **50%**.

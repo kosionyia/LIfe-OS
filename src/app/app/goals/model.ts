@@ -13,6 +13,14 @@ export function isHorizon(value: string): value is Horizon {
   return Object.hasOwn(horizons, value);
 }
 
+export const goalProgressMethods = { binary: "Done or undone", milestones: "Milestones" } as const;
+
+export type GoalProgressMethod = keyof typeof goalProgressMethods;
+
+export function isGoalProgressMethod(value: unknown): value is GoalProgressMethod {
+  return typeof value === "string" && Object.hasOwn(goalProgressMethods, value);
+}
+
 export function isCalendarDate(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith("0000")) return false;
   const date = new Date(`${value}T00:00:00Z`);

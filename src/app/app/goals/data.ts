@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { GoalItemKind, Horizon } from "./model";
+import type { GoalItemKind, GoalProgressMethod, Horizon } from "./model";
 
 export type Goal = {
   id: string;
@@ -12,6 +12,7 @@ export type Goal = {
   ends_on: string | null;
   completed_at: string | null;
   archived_at: string | null;
+  progress_method: GoalProgressMethod;
   category: { name: string };
 };
 
@@ -20,7 +21,7 @@ export type Task = GoalItem & { milestone_id: string | null };
 
 function goalsQuery(supabase: SupabaseClient, ownerId: string) {
   return supabase.from("goals")
-    .select("id, category_id, edit_revision, parent_goal_id, title, horizon, starts_on, ends_on, completed_at, archived_at, category:categories!inner(name)")
+    .select("id, category_id, edit_revision, parent_goal_id, title, horizon, starts_on, ends_on, completed_at, archived_at, progress_method, category:categories!inner(name)")
     .eq("owner_id", ownerId);
 }
 
@@ -45,6 +46,14 @@ export function listMilestones(supabase: SupabaseClient, ownerId: string, goalId
   return supabase.from("milestones").select("id, title, due_on, completed_at")
     .eq("owner_id", ownerId).eq("goal_id", goalId).order("created_at").order("id")
     .overrideTypes<GoalItem[], { merge: false }>();
+}
+
+export type MilestoneTotals = { total: number; completed: number };
+
+export function getMilestoneTotals(supabase: SupabaseClient, ownerId: string, goalId: string) {
+  return supabase.from("goal_milestone_totals").select("total, completed")
+    .eq("owner_id", ownerId).eq("goal_id", goalId).maybeSingle()
+    .overrideTypes<MilestoneTotals, { merge: false }>();
 }
 
 export function listTasks(supabase: SupabaseClient, ownerId: string, goalId: string) {

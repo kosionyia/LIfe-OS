@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { isUuid } from "@/lib/ids";
 import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
 import { goalItemTable } from "./data";
-import { isCalendarDate, isGoalItemKind, isGoalStatusAction, isHorizon } from "./model";
+import { isCalendarDate, isGoalItemKind, isGoalProgressMethod, isGoalStatusAction, isHorizon } from "./model";
 
 function field(data: FormData, name: string) {
   const value = data.get(name);
@@ -63,10 +63,13 @@ export async function createGoal(formData: FormData) {
 
   const { values, error: invalid } = readGoalFields(formData);
   if (!values) redirect(`/app/goals?status=${invalid}`);
+  const progressMethod = formData.get("progress_method") ?? "binary";
+  if (!isGoalProgressMethod(progressMethod)) redirect("/app/goals?status=invalid-progress");
 
   const { error } = await supabase.from("goals").upsert({
     owner_id: ownerId,
     ...values,
+    progress_method: progressMethod,
     request_id: requestId,
   }, { onConflict: "owner_id,request_id", ignoreDuplicates: true });
 
@@ -89,6 +92,8 @@ export async function editGoal(formData: FormData) {
 
   const { values, error: invalid } = readGoalFields(formData);
   if (!values) redirect(`${path}?status=${invalid}`);
+  const progressMethod = formData.get("progress_method");
+  if (progressMethod !== null && !isGoalProgressMethod(progressMethod)) redirect(`${path}?status=invalid-progress`);
 
   const { data: result, error } = await supabase.rpc("edit_goal", {
     p_goal_id: goalId,
@@ -99,10 +104,11 @@ export async function editGoal(formData: FormData) {
     p_starts_on: values.starts_on,
     p_ends_on: values.ends_on,
     p_parent_goal_id: values.parent_goal_id,
+    p_progress_method: progressMethod,
   });
 
   if (result === "missing") redirect("/app/goals");
-  if (result === "cycle" || result === "stale") redirect(`${path}?status=${result}`);
+  if (result === "cycle" || result === "stale" || result === "invalid-progress") redirect(`${path}?status=${result}`);
   if (error?.code === "23503") redirect(`${path}?status=invalid-link`);
   if (error || result !== "saved") redirect(`${path}?status=failed`);
 

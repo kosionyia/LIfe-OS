@@ -16,6 +16,7 @@ export const dynamic = "force-dynamic";
 const feedback = new Map([
   ["saved", "Goal saved."],
   ["invalid", "Enter a title and choose a time horizon."],
+  ["invalid-progress", "Choose a progress type."],
   ["invalid-link", "Choose one of your categories and, if needed, an existing parent goal."],
   ["invalid-dates", "Check the date range. Custom dates require a start and end date."],
   ["failed", "The save couldn’t be confirmed. Re-enter the same details to retry safely."],

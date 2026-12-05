@@ -5,10 +5,11 @@ import { notFound, redirect } from "next/navigation";
 import { isUuid } from "@/lib/ids";
 import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
 import { setGoalStatus } from "../actions";
-import { getGoal, listChildGoals, listMilestones, listTasks } from "../data";
+import { getGoal, getMilestoneTotals, listChildGoals, listMilestones, listTasks } from "../data";
 import { type GoalStatusAction, formatDate, getGoalStatus, goalStatusActions, goalStatusLabels, horizons, isGoalStatusAction } from "../model";
 import { linkClass } from "../styles";
 import { GoalItems } from "./goal-items";
+import { GoalProgress } from "./goal-progress";
 
 export const metadata: Metadata = { title: "Goal | Kaira OS" };
 export const dynamic = "force-dynamic";
@@ -47,12 +48,13 @@ export default async function GoalPage({ params, searchParams }: PageProps<"/app
     );
   }
 
-  const [{ status, retry, goalAction }, parent, children, milestones, tasks] = await Promise.all([
+  const [{ status, retry, goalAction }, parent, children, milestones, tasks, milestoneTotals] = await Promise.all([
     searchParams,
     goal.parent_goal_id ? getGoal(supabase, ownerId, goal.parent_goal_id) : null,
     listChildGoals(supabase, ownerId, goalId),
     listMilestones(supabase, ownerId, goalId),
     listTasks(supabase, ownerId, goalId),
+    goal.progress_method === "milestones" ? getMilestoneTotals(supabase, ownerId, goalId) : null,
   ]);
   const goalStatus = getGoalStatus(goal);
   const actions: GoalStatusAction[] = goalStatus === "archived" ? ["restore"] : [goalStatus === "completed" ? "reopen" : "complete", "archive"];
@@ -86,6 +88,7 @@ export default async function GoalPage({ params, searchParams }: PageProps<"/app
       </header>
 
       {message && <p role={isSuccess ? "status" : "alert"} className="text-sm">{message}</p>}
+      <GoalProgress goal={goal} totals={milestoneTotals?.data ?? null} unavailable={Boolean(milestoneTotals?.error)} />
       {parent?.error || children.error ? (
         <p role="alert" className="text-sm">Couldn’t load linked goals. Refresh to try again.</p>
       ) : children.data && children.data.length > 0 ? (
