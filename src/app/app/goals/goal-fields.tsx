@@ -1,5 +1,6 @@
 import type { Goal } from "./data";
-import { goalProgressMethods, horizons } from "./model";
+import { horizons } from "./model";
+import { ProgressFields } from "./progress-fields";
 import { inputClass } from "./styles";
 
 export function GoalFields({ categories, parents, initial }: {
@@ -29,12 +30,7 @@ export function GoalFields({ categories, parents, initial }: {
           </select>
         </label>
       </div>
-      <label className="block text-sm font-medium">
-        Progress type
-        <select className={inputClass} name="progress_method" defaultValue={initial?.progress_method ?? "binary"}>
-          {Object.entries(goalProgressMethods).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select>
-      </label>
+      <ProgressFields initial={initial} />
       <label className="block text-sm font-medium">
         Parent goal (optional)
         <select className={inputClass} name="parent_goal_id" defaultValue={initial?.parent_goal_id ?? ""}>

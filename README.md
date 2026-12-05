@@ -80,3 +80,5 @@ Select **Edit goal** on a goal’s detail page to update its title, category, ti
 Use **Complete goal** or **Reopen goal** on the goal page to move it between **Active** and **Completed**. **Archive goal** moves it to **Archived**. **Restore goal** returns it to its previous status with its links, milestones, and tasks intact.
 
 Choose **Done or undone** or **Milestones** under **Progress type** when creating or editing a goal. Existing goals start with **Done or undone**. Milestone progress gives each milestone equal weight, so completing two out of four shows **50%**.
+
+Choose **Running total** to add entries, **Latest-value snapshot** to show the newest value, or **Manual percentage** to record your own percentage from 0 to 100. Use **Log progress** on the goal page. For example, savings snapshots of **₦50,000** and **₦70,000** show **₦70,000** as the current value and both entries with their original timestamps in **Progress history**. Dates use Africa/Lagos. Each entry keeps its original progress type and unit.

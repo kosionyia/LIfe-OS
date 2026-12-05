@@ -5,17 +5,20 @@ import { notFound, redirect } from "next/navigation";
 import { isUuid } from "@/lib/ids";
 import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
 import { setGoalStatus } from "../actions";
-import { getGoal, getMilestoneTotals, listChildGoals, listMilestones, listTasks } from "../data";
-import { type GoalStatusAction, formatDate, getGoalStatus, goalStatusActions, goalStatusLabels, horizons, isGoalStatusAction } from "../model";
+import { getGoal, getMilestoneTotals, getRecordedProgress, listChildGoals, listMilestones, listProgressHistory, listTasks, progressHistoryPageSize } from "../data";
+import { type GoalStatusAction, formatDate, getGoalStatus, goalStatusActions, goalStatusLabels, horizons, isGoalStatusAction, isRecordedGoalMethod } from "../model";
 import { linkClass } from "../styles";
 import { GoalItems } from "./goal-items";
 import { GoalProgress } from "./goal-progress";
+import { ProgressHistory } from "./progress-history";
 
 export const metadata: Metadata = { title: "Goal | Kaira OS" };
 export const dynamic = "force-dynamic";
 
 const feedback = new Map([
   ["goal-updated", "Goal updated."],
+  ["progress-saved", "Progress entry saved."],
+  ["progress-changed", "The progress type or unit changed. Open Log progress again to use the latest settings."],
   ["goal-status-failed", "Couldn’t update the goal status. Try again."],
   ["goal-status-changed", "This goal changed since you opened it. Use the available actions below."],
   ["milestone-saved", "Milestone saved."],
@@ -48,19 +51,25 @@ export default async function GoalPage({ params, searchParams }: PageProps<"/app
     );
   }
 
-  const [{ status, retry, goalAction }, parent, children, milestones, tasks, milestoneTotals] = await Promise.all([
-    searchParams,
+  const { status, retry, goalAction, history } = await searchParams;
+  const requestedPage = typeof history === "string" ? Number(history) : NaN;
+  const historyPage = Number.isSafeInteger(requestedPage) && requestedPage > 0 &&
+    Number.isSafeInteger(requestedPage * progressHistoryPageSize) ? requestedPage : 1;
+  const tracksEntries = isRecordedGoalMethod(goal.progress_method);
+  const [parent, children, milestones, tasks, milestoneTotals, recorded, entries] = await Promise.all([
     goal.parent_goal_id ? getGoal(supabase, ownerId, goal.parent_goal_id) : null,
     listChildGoals(supabase, ownerId, goalId),
     listMilestones(supabase, ownerId, goalId),
     listTasks(supabase, ownerId, goalId),
     goal.progress_method === "milestones" ? getMilestoneTotals(supabase, ownerId, goalId) : null,
+    tracksEntries ? getRecordedProgress(supabase, ownerId, goalId) : null,
+    listProgressHistory(supabase, ownerId, goalId, historyPage),
   ]);
   const goalStatus = getGoalStatus(goal);
   const actions: GoalStatusAction[] = goalStatus === "archived" ? ["restore"] : [goalStatus === "completed" ? "reopen" : "complete", "archive"];
   const changedStatus = isGoalStatusAction(goalAction) ? goalStatusActions[goalAction].message : undefined;
   const message = changedStatus ?? (typeof status === "string" ? feedback.get(status) : undefined);
-  const isSuccess = changedStatus || status === "goal-updated" || status === "milestone-saved" || status === "task-saved";
+  const isSuccess = changedStatus || status === "goal-updated" || status === "progress-saved" || status === "milestone-saved" || status === "task-saved";
   const buttonClass = "inline-flex rounded-md border border-neutral-300 px-3 py-2 text-sm font-medium dark:border-neutral-700";
   const backPath = goalStatus === "active" ? "/app/goals" : `/app/goals?view=${goalStatus}`;
 
@@ -88,7 +97,10 @@ export default async function GoalPage({ params, searchParams }: PageProps<"/app
       </header>
 
       {message && <p role={isSuccess ? "status" : "alert"} className="text-sm">{message}</p>}
-      <GoalProgress goal={goal} totals={milestoneTotals?.data ?? null} unavailable={Boolean(milestoneTotals?.error)} />
+      <GoalProgress goal={goal} totals={milestoneTotals?.data ?? null} recorded={recorded?.data ?? null} unavailable={Boolean(milestoneTotals?.error || recorded?.error)} />
+      {(tracksEntries || entries.error || (entries.data?.length ?? 0) > 0 || historyPage > 1) && (
+        <ProgressHistory entries={entries.data} page={historyPage} path={`/app/goals/${goalId}`} />
+      )}
       {parent?.error || children.error ? (
         <p role="alert" className="text-sm">Couldn’t load linked goals. Refresh to try again.</p>
       ) : children.data && children.data.length > 0 ? (

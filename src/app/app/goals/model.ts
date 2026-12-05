@@ -13,12 +13,28 @@ export function isHorizon(value: string): value is Horizon {
   return Object.hasOwn(horizons, value);
 }
 
-export const goalProgressMethods = { binary: "Done or undone", milestones: "Milestones" } as const;
+export const goalProgressMethods = {
+  binary: "Done or undone",
+  milestones: "Milestones",
+  accumulation: "Running total",
+  snapshot: "Latest-value snapshot",
+  manual: "Manual percentage",
+} as const;
 
 export type GoalProgressMethod = keyof typeof goalProgressMethods;
 
 export function isGoalProgressMethod(value: unknown): value is GoalProgressMethod {
   return typeof value === "string" && Object.hasOwn(goalProgressMethods, value);
+}
+
+export function isNumericGoalMethod(value: unknown): value is "accumulation" | "snapshot" {
+  return value === "accumulation" || value === "snapshot";
+}
+
+export type RecordedGoalMethod = "accumulation" | "snapshot" | "manual";
+
+export function isRecordedGoalMethod(value: unknown): value is RecordedGoalMethod {
+  return isNumericGoalMethod(value) || value === "manual";
 }
 
 export function isCalendarDate(value: string) {
