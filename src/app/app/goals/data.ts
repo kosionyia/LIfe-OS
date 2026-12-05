@@ -1,0 +1,50 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { GoalItemKind, Horizon } from "./model";
+
+export type Goal = {
+  id: string;
+  parent_goal_id: string | null;
+  title: string;
+  horizon: Horizon;
+  starts_on: string | null;
+  ends_on: string | null;
+  category: { name: string };
+};
+
+type GoalItem = { id: string; title: string; due_on: string | null; completed_at: string | null };
+export type Task = GoalItem & { milestone_id: string | null };
+
+function goalsQuery(supabase: SupabaseClient, ownerId: string) {
+  return supabase.from("goals")
+    .select("id, parent_goal_id, title, horizon, starts_on, ends_on, category:categories!inner(name)")
+    .eq("owner_id", ownerId);
+}
+
+export function listGoals(supabase: SupabaseClient, ownerId: string) {
+  return goalsQuery(supabase, ownerId).order("title").order("id").overrideTypes<Goal[], { merge: false }>();
+}
+
+export function getGoal(supabase: SupabaseClient, ownerId: string, id: string) {
+  return goalsQuery(supabase, ownerId).eq("id", id).maybeSingle().overrideTypes<Goal, { merge: false }>();
+}
+
+export function listChildGoals(supabase: SupabaseClient, ownerId: string, parentId: string) {
+  return goalsQuery(supabase, ownerId).eq("parent_goal_id", parentId).order("title").order("id")
+    .overrideTypes<Goal[], { merge: false }>();
+}
+
+export function goalItemTable(kind: GoalItemKind) {
+  return kind === "milestone" ? "milestones" : "tasks";
+}
+
+export function listMilestones(supabase: SupabaseClient, ownerId: string, goalId: string) {
+  return supabase.from("milestones").select("id, title, due_on, completed_at")
+    .eq("owner_id", ownerId).eq("goal_id", goalId).order("created_at").order("id")
+    .overrideTypes<GoalItem[], { merge: false }>();
+}
+
+export function listTasks(supabase: SupabaseClient, ownerId: string, goalId: string) {
+  return supabase.from("tasks").select("id, title, due_on, completed_at, milestone_id")
+    .eq("owner_id", ownerId).eq("goal_id", goalId).order("created_at").order("id")
+    .overrideTypes<Task[], { merge: false }>();
+}

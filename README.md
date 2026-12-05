@@ -70,3 +70,7 @@ From **Today**, select **Manage habits**. Enter a habit name, choose one of your
 ## Log a daily habit
 
 On **Today**, select **Log** next to a habit, enter the amount you just did, and select **Save entry**. Add another entry whenever you do more. For a target of 200 skips, separate entries of 120 and 80 add up to **200 / 200 skips**, with **Completed today** shown once. Totals use the Africa/Lagos calendar day. A retried submission counts once.
+
+## Plan a goal
+
+From **Today**, select **Manage goals**. Choose a category and time horizon, then save the goal. To break down an annual goal, create a monthly goal and select the annual goal in **Parent goal**. Open a goal to see its links and add milestones or one-off tasks. You can give each item a due date, link a task to a milestone, and mark either item done or reopen it.

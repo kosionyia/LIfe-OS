@@ -30,6 +30,9 @@ export default async function TodayPage({ searchParams }: PageProps<"/app">) {
         <p role="alert" className="mt-4 text-sm text-red-700 dark:text-red-300">Sign-out failed. Try again.</p>
       )}
       <nav aria-label="Manage plans" className="mt-8 flex flex-wrap gap-3">
+        <Link className="rounded-md border border-neutral-300 px-4 py-2.5 text-sm font-medium dark:border-neutral-700" href="/app/goals">
+          Manage goals
+        </Link>
         <Link className="rounded-md border border-neutral-300 px-4 py-2.5 text-sm font-medium dark:border-neutral-700" href="/app/habits">
           Manage habits
         </Link>
