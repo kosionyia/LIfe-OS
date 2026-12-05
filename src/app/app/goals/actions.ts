@@ -23,34 +23,44 @@ async function requireOwner() {
   return { supabase, ownerId };
 }
 
-export async function createGoal(formData: FormData) {
-  const { supabase, ownerId } = await requireOwner();
+function readGoalFields(formData: FormData) {
   const title = field(formData, "title");
   const horizon = field(formData, "horizon");
   const categoryId = field(formData, "category_id");
   const parentId = field(formData, "parent_goal_id");
   const startsOn = field(formData, "starts_on");
   const endsOn = field(formData, "ends_on");
-  const requestId = field(formData, "request_id");
-
-  if (!titleIsValid(title) || !isHorizon(horizon) || !isUuid(requestId)) redirect("/app/goals?status=invalid");
-  if (!isUuid(categoryId) || (parentId && !isUuid(parentId))) redirect("/app/goals?status=invalid-link");
+  if (!titleIsValid(title) || !isHorizon(horizon)) return { error: "invalid" } as const;
+  if (!isUuid(categoryId) || (parentId && !isUuid(parentId))) return { error: "invalid-link" } as const;
 
   if ((startsOn && !isCalendarDate(startsOn)) || (endsOn && !isCalendarDate(endsOn)) ||
       (startsOn && endsOn && startsOn > endsOn) ||
       (horizon === "custom" && (!startsOn || !endsOn)) ||
       (horizon === "undated" && (startsOn || endsOn))) {
-    redirect("/app/goals?status=invalid-dates");
+    return { error: "invalid-dates" } as const;
   }
 
-  const { error } = await supabase.from("goals").upsert({
-    owner_id: ownerId,
+  return { values: {
     category_id: categoryId,
     parent_goal_id: parentId || null,
     title,
     horizon,
     starts_on: startsOn || null,
     ends_on: endsOn || null,
+  } };
+}
+
+export async function createGoal(formData: FormData) {
+  const { supabase, ownerId } = await requireOwner();
+  const requestId = field(formData, "request_id");
+  if (!isUuid(requestId)) redirect("/app/goals?status=invalid");
+
+  const { values, error: invalid } = readGoalFields(formData);
+  if (!values) redirect(`/app/goals?status=${invalid}`);
+
+  const { error } = await supabase.from("goals").upsert({
+    owner_id: ownerId,
+    ...values,
     request_id: requestId,
   }, { onConflict: "owner_id,request_id", ignoreDuplicates: true });
 
@@ -58,8 +68,42 @@ export async function createGoal(formData: FormData) {
   if (error) redirect(`/app/goals?status=failed&retry=${requestId}`);
 
   revalidatePath("/app/goals");
-  if (parentId) revalidatePath(`/app/goals/${parentId}`);
+  if (values.parent_goal_id) revalidatePath(`/app/goals/${values.parent_goal_id}`);
   redirect("/app/goals?status=saved");
+}
+
+export async function editGoal(formData: FormData) {
+  const { supabase } = await requireOwner();
+  const goalId = field(formData, "goal_id");
+  if (!isUuid(goalId)) redirect("/app/goals");
+
+  const path = `/app/goals/${goalId}/edit`;
+  const revision = field(formData, "edit_revision");
+  if (!/^\d{1,10}$/.test(revision) || Number(revision) > 2147483647) redirect(`${path}?status=stale`);
+
+  const { values, error: invalid } = readGoalFields(formData);
+  if (!values) redirect(`${path}?status=${invalid}`);
+
+  const { data: result, error } = await supabase.rpc("edit_goal", {
+    p_goal_id: goalId,
+    p_expected_revision: Number(revision),
+    p_title: values.title,
+    p_category_id: values.category_id,
+    p_horizon: values.horizon,
+    p_starts_on: values.starts_on,
+    p_ends_on: values.ends_on,
+    p_parent_goal_id: values.parent_goal_id,
+  });
+
+  if (result === "missing") redirect("/app/goals");
+  if (result === "cycle" || result === "stale") redirect(`${path}?status=${result}`);
+  if (error?.code === "23503") redirect(`${path}?status=invalid-link`);
+  if (error || result !== "saved") redirect(`${path}?status=failed`);
+
+  revalidatePath("/app/goals", "page");
+  revalidatePath("/app/goals/[goalId]", "page");
+  revalidatePath(path);
+  redirect(`/app/goals/${goalId}?status=goal-updated`);
 }
 
 export async function createGoalItem(formData: FormData) {

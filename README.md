@@ -74,3 +74,5 @@ On **Today**, select **Log** next to a habit, enter the amount you just did, and
 ## Plan a goal
 
 From **Today**, select **Manage goals**. Choose a category and time horizon, then save the goal. To break down an annual goal, create a monthly goal and select the annual goal in **Parent goal**. Open a goal to see its links and add milestones or one-off tasks. You can give each item a due date, link a task to a milestone, and mark either item done or reopen it.
+
+Select **Edit goal** on a goal’s detail page to update its title, category, time horizon, dates, or parent. The goal keeps its milestones and tasks when you save.

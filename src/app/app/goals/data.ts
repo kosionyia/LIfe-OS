@@ -3,6 +3,8 @@ import type { GoalItemKind, Horizon } from "./model";
 
 export type Goal = {
   id: string;
+  category_id: string;
+  edit_revision: number;
   parent_goal_id: string | null;
   title: string;
   horizon: Horizon;
@@ -16,7 +18,7 @@ export type Task = GoalItem & { milestone_id: string | null };
 
 function goalsQuery(supabase: SupabaseClient, ownerId: string) {
   return supabase.from("goals")
-    .select("id, parent_goal_id, title, horizon, starts_on, ends_on, category:categories!inner(name)")
+    .select("id, category_id, edit_revision, parent_goal_id, title, horizon, starts_on, ends_on, category:categories!inner(name)")
     .eq("owner_id", ownerId);
 }
 

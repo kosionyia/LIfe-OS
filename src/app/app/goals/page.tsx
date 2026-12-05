@@ -6,8 +6,9 @@ import { isUuid } from "@/lib/ids";
 import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
 import { createGoal } from "./actions";
 import { listGoals } from "./data";
+import { GoalFields } from "./goal-fields";
 import { horizons } from "./model";
-import { inputClass, linkClass, panelClass, saveClass } from "./styles";
+import { linkClass, panelClass, saveClass } from "./styles";
 
 export const metadata: Metadata = { title: "Goals | Kaira OS" };
 export const dynamic = "force-dynamic";
@@ -50,38 +51,7 @@ export default async function GoalsPage({ searchParams }: PageProps<"/app/goals"
         <form action={createGoal} className={panelClass}>
           <h2 className="text-lg font-semibold">New goal</h2>
           <input type="hidden" name="request_id" value={requestId} />
-          <label className="block text-sm font-medium">
-            Goal title
-            <input className={inputClass} name="title" maxLength={120} required />
-          </label>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="text-sm font-medium">
-              Category
-              <select className={inputClass} name="category_id" defaultValue="" required>
-                <option value="" disabled>Choose a category</option>
-                {categories.data.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-              </select>
-            </label>
-            <label className="text-sm font-medium">
-              Time horizon
-              <select className={inputClass} name="horizon" defaultValue="" required>
-                <option value="" disabled>Choose a time horizon</option>
-                {Object.entries(horizons).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </select>
-            </label>
-          </div>
-          <label className="block text-sm font-medium">
-            Parent goal (optional)
-            <select className={inputClass} name="parent_goal_id">
-              <option value="">No parent goal</option>
-              {goals.data.map((goal) => <option key={goal.id} value={goal.id}>{goal.title} ({horizons[goal.horizon]})</option>)}
-            </select>
-          </label>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="text-sm font-medium">Start date <input className={inputClass} name="starts_on" type="date" /></label>
-            <label className="text-sm font-medium">End date <input className={inputClass} name="ends_on" type="date" /></label>
-          </div>
-          <p className="text-sm text-neutral-600 dark:text-neutral-400">Both dates are required when you choose Custom dates.</p>
+          <GoalFields categories={categories.data} parents={goals.data} />
           <button type="submit" className={saveClass}>Save goal</button>
         </form>
       )}

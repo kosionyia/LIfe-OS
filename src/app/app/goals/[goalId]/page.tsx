@@ -13,6 +13,7 @@ export const metadata: Metadata = { title: "Goal | Kaira OS" };
 export const dynamic = "force-dynamic";
 
 const feedback = new Map([
+  ["goal-updated", "Goal updated."],
   ["milestone-saved", "Milestone saved."],
   ["task-saved", "Task saved."],
   ["milestone-invalid", "Enter a milestone title and check the due date."],
@@ -61,9 +62,12 @@ export default async function GoalPage({ params, searchParams }: PageProps<"/app
         {goal.starts_on && <p className="text-sm">Starts <time dateTime={goal.starts_on}>{formatDate(goal.starts_on)}</time></p>}
         {goal.ends_on && <p className="text-sm">Ends <time dateTime={goal.ends_on}>{formatDate(goal.ends_on)}</time></p>}
         {parent?.data && <p className="text-sm">Parent <Link className={linkClass} href={`/app/goals/${parent.data.id}`}>{parent.data.title}</Link></p>}
+        <Link className="inline-flex rounded-md border border-neutral-300 px-3 py-2 text-sm font-medium dark:border-neutral-700" href={`/app/goals/${goalId}/edit`}>
+          Edit goal
+        </Link>
       </header>
 
-      {message && <p role={status === "milestone-saved" || status === "task-saved" ? "status" : "alert"} className="text-sm">{message}</p>}
+      {message && <p role={status === "goal-updated" || status === "milestone-saved" || status === "task-saved" ? "status" : "alert"} className="text-sm">{message}</p>}
       {parent?.error || children.error ? (
         <p role="alert" className="text-sm">Couldn’t load linked goals. Refresh to try again.</p>
       ) : children.data && children.data.length > 0 ? (
