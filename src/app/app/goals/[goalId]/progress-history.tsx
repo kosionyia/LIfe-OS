@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { type ProgressEntry, progressHistoryPageSize } from "../data";
 import { formatGoalEntryTime, formatGoalValue } from "../goal-values";
-import { goalProgressMethods } from "../model";
+import { formatDate, goalProgressMethods } from "../model";
 import { linkClass } from "../styles";
 
 export function ProgressHistory({ entries, page, path }: { entries: ProgressEntry[] | null; page: number; path: string }) {
@@ -21,6 +21,12 @@ export function ProgressHistory({ entries, page, path }: { entries: ProgressEntr
                 <div>
                   <p className="font-medium tabular-nums">{formatGoalValue(entry.value, entry.unit)}</p>
                   <p className="text-sm text-neutral-600 dark:text-neutral-400">{goalProgressMethods[entry.method]}</p>
+                  {entry.target !== null && entry.target_effective_on !== null && (
+                    <p className="text-sm">
+                      {entry.target_imported ? "Imported starting target" : "Target at entry"} {formatGoalValue(entry.target, entry.unit)} · Effective {formatDate(entry.target_effective_on)}
+                      {entry.percentage !== null && ` · ${Math.floor(entry.percentage * 10) / 10}% ${entry.target_imported ? "against starting target" : "at entry"}`}
+                    </p>
+                  )}
                 </div>
                 <time className="text-sm" dateTime={entry.recorded_at}>{formatGoalEntryTime(entry.recorded_at)}</time>
               </li>

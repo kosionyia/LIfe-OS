@@ -8,6 +8,7 @@ const wholeFormatter = new Intl.NumberFormat("en-NG");
 const timeFormatter = new Intl.DateTimeFormat("en-NG", {
   dateStyle: "medium", timeStyle: "medium", timeZone: "Africa/Lagos",
 });
+const lagosDateFormatter = new Intl.DateTimeFormat("en-CA", { dateStyle: "short", timeZone: "Africa/Lagos" });
 
 export function formatGoalValue(value: string, unit: string | null) {
   const [whole, decimal] = value.replace(/^-/, "").split(".");
@@ -22,4 +23,8 @@ export function formatGoalValue(value: string, unit: string | null) {
 
 export function formatGoalEntryTime(timestamp: string) {
   return timeFormatter.format(new Date(timestamp));
+}
+
+export function lagosToday() {
+  return lagosDateFormatter.format(new Date());
 }

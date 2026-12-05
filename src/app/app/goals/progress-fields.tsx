@@ -1,14 +1,18 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import type { Goal } from "./data";
 import { goalProgressMethods, isGoalProgressMethod, isNumericGoalMethod } from "./model";
-import { inputClass } from "./styles";
+import { inputClass, linkClass } from "./styles";
+import { TargetAmountFields } from "./target-amount-fields";
 
 export function ProgressFields({ initial }: {
-  initial?: Pick<Goal, "progress_method" | "progress_target" | "progress_unit" | "progress_baseline">;
+  initial?: Pick<Goal, "id" | "progress_method" | "progress_unit">;
 }) {
   const [method, setMethod] = useState(initial?.progress_method ?? "binary");
+  const [unit, setUnit] = useState(initial?.progress_unit ?? "");
+  const keepsTarget = initial && initial.progress_method === method && initial.progress_unit === unit.trim();
 
   return (
     <div className="space-y-4">
@@ -24,20 +28,14 @@ export function ProgressFields({ initial }: {
       {isNumericGoalMethod(method) && (
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="text-sm font-medium">
-            Target value
-            <input className={inputClass} name="progress_target" inputMode="decimal" defaultValue={initial?.progress_target ?? ""} required />
-          </label>
-          <label className="text-sm font-medium">
             Unit or currency
-            <input className={inputClass} name="progress_unit" placeholder="e.g. ₦ or km" defaultValue={initial?.progress_unit ?? ""} maxLength={32} required />
+            <input className={inputClass} name="progress_unit" placeholder="e.g. ₦ or km" value={unit} onChange={(event) => setUnit(event.target.value)} maxLength={32} required />
           </label>
-          {method === "snapshot" && (
-            <label className="text-sm font-medium">
-              Starting value (optional)
-              <input className={inputClass} name="progress_baseline" inputMode="decimal" defaultValue={initial?.progress_baseline ?? ""} />
-              <span className="mt-1 block font-normal text-neutral-600 dark:text-neutral-400">Required for a target of zero or below.</span>
-            </label>
-          )}
+          {keepsTarget ? (
+            <div className="self-end py-2 text-sm">
+              <Link className={linkClass} href={`/app/goals/${initial.id}/target`}>Revise target</Link>
+            </div>
+          ) : <TargetAmountFields method={method} />}
         </div>
       )}
     </div>

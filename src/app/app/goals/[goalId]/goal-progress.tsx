@@ -1,13 +1,14 @@
 import Link from "next/link";
 import type { Goal, MilestoneTotals, RecordedProgress } from "../data";
 import { formatGoalValue } from "../goal-values";
-import { goalProgressMethods, isRecordedGoalMethod } from "../model";
-import { saveClass } from "../styles";
+import { formatDate, goalProgressMethods, isNumericGoalMethod, isRecordedGoalMethod } from "../model";
+import { linkClass, saveClass } from "../styles";
 
-export function GoalProgress({ goal, totals, recorded, unavailable }: {
+export function GoalProgress({ goal, totals, recorded, hasTargetHistory, unavailable }: {
   goal: Goal;
   totals: MilestoneTotals | null;
   recorded: RecordedProgress | null;
+  hasTargetHistory: boolean;
   unavailable: boolean;
 }) {
   const canLog = isRecordedGoalMethod(goal.progress_method);
@@ -37,10 +38,19 @@ export function GoalProgress({ goal, totals, recorded, unavailable }: {
         </div>
       )}
 
-      {canLog && (
-        <Link className={`${saveClass} inline-flex text-sm`} href={`/app/goals/${goal.id}/log`} prefetch={false}>
-          Log progress
-        </Link>
+      {(canLog || hasTargetHistory) && (
+        <div className="flex flex-wrap items-center gap-4">
+          {canLog && (
+            <Link className={`${saveClass} inline-flex text-sm`} href={`/app/goals/${goal.id}/log`} prefetch={false}>
+              Log progress
+            </Link>
+          )}
+          {(isNumericGoalMethod(goal.progress_method) || hasTargetHistory) && (
+            <Link className={`${linkClass} text-sm`} href={`/app/goals/${goal.id}/target`} prefetch={false}>
+              {isNumericGoalMethod(goal.progress_method) ? "Revise target" : "Target history"}
+            </Link>
+          )}
+        </div>
       )}
     </section>
   );
@@ -59,10 +69,11 @@ function RecordedProgressDetails({ goal, recorded }: { goal: Goal; recorded: Rec
             {actual === null ? "No entries in this period" : formatGoalValue(actual, goal.progress_unit)}
           </dd>
         </div>
-        {goal.progress_target !== null && (
+        {recorded?.target != null && (
           <div>
-            <dt>Target</dt>
-            <dd className="text-lg font-semibold tabular-nums">{formatGoalValue(goal.progress_target, goal.progress_unit)}</dd>
+            <dt>Current target</dt>
+            <dd className="text-lg font-semibold tabular-nums">{formatGoalValue(recorded.target, goal.progress_unit)}</dd>
+            {recorded.target_effective_on && <dd className="text-sm text-neutral-600 dark:text-neutral-400">Effective {formatDate(recorded.target_effective_on)}</dd>}
           </div>
         )}
       </dl>

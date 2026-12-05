@@ -5,9 +5,9 @@ import { notFound, redirect } from "next/navigation";
 import { isUuid } from "@/lib/ids";
 import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
 import { recordGoalProgress } from "../../actions";
-import { getGoal } from "../../data";
+import { getGoal, getRecordedProgress } from "../../data";
 import { formatGoalValue } from "../../goal-values";
-import { isRecordedGoalMethod } from "../../model";
+import { isNumericGoalMethod, isRecordedGoalMethod } from "../../model";
 import { inputClass, linkClass, panelClass, saveClass } from "../../styles";
 
 export const metadata: Metadata = { title: "Log goal progress | Kaira OS" };
@@ -31,6 +31,7 @@ export default async function LogGoalPage({ params, searchParams }: PageProps<"/
   if (!error && !goal) notFound();
   const path = `/app/goals/${goalId}`;
   if (goal && !isRecordedGoalMethod(goal.progress_method)) redirect(path);
+  const activeTarget = goal && isNumericGoalMethod(goal.progress_method) ? await getRecordedProgress(supabase, ownerId, goalId) : null;
   const message = typeof status === "string" ? feedback.get(status) : undefined;
   const requestId = status === "failed" && isUuid(retry) ? retry : randomUUID();
 
@@ -45,7 +46,7 @@ export default async function LogGoalPage({ params, searchParams }: PageProps<"/
           <header className="space-y-2">
             <h1 className="text-3xl font-semibold tracking-tight">Log progress</h1>
             <p>{goal.title}</p>
-            {goal.progress_target !== null && <p className="text-sm">Target {formatGoalValue(goal.progress_target, goal.progress_unit)}</p>}
+            {activeTarget?.data?.target != null && <p className="text-sm">Current target {formatGoalValue(activeTarget.data.target, goal.progress_unit)}</p>}
           </header>
           <form action={recordGoalProgress} className={panelClass}>
             <input name="goal_id" type="hidden" value={goal.id} />

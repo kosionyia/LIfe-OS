@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { isUuid } from "@/lib/ids";
 import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
-import { goalItemTable } from "./data";
+import { getGoal, goalItemTable } from "./data";
 import { parseGoalDecimal } from "./goal-values";
 import { isCalendarDate, isGoalItemKind, isGoalProgressMethod, isGoalStatusAction, isHorizon, isNumericGoalMethod, isRecordedGoalMethod } from "./model";
 
@@ -100,7 +100,7 @@ export async function createGoal(formData: FormData) {
 }
 
 export async function editGoal(formData: FormData) {
-  const { supabase } = await requireOwner();
+  const { supabase, ownerId } = await requireOwner();
   const goalId = field(formData, "goal_id");
   if (!isUuid(goalId)) redirect("/app/goals");
 
@@ -112,7 +112,19 @@ export async function editGoal(formData: FormData) {
   if (!values) redirect(`${path}?status=${invalid}`);
   const progressMethod = formData.get("progress_method");
   if (progressMethod !== null && !isGoalProgressMethod(progressMethod)) redirect(`${path}?status=invalid-progress`);
-  const progress = readProgressSettings(formData, progressMethod);
+  let progress = readProgressSettings(formData, progressMethod);
+  if (!progress && isNumericGoalMethod(progressMethod) && !formData.has("progress_target")) {
+    const { data: current, error } = await getGoal(supabase, ownerId, goalId);
+    if (error) redirect(`${path}?status=failed`);
+    if (current?.progress_method === progressMethod && current.progress_target !== null &&
+      current.progress_unit !== null && current.progress_unit === field(formData, "progress_unit")) {
+      progress = {
+        progress_target: current.progress_target,
+        progress_unit: current.progress_unit,
+        progress_baseline: current.progress_baseline,
+      };
+    }
+  }
   if (!progress) redirect(`${path}?status=invalid-progress-settings`);
 
   const { data: result, error } = await supabase.rpc("edit_goal", {
@@ -139,6 +151,43 @@ export async function editGoal(formData: FormData) {
   revalidatePath("/app/goals/[goalId]", "page");
   revalidatePath(path);
   redirect(`/app/goals/${goalId}?status=goal-updated`);
+}
+
+export async function reviseGoalTarget(formData: FormData) {
+  const { supabase } = await requireOwner();
+  const goalId = field(formData, "goal_id");
+  if (!isUuid(goalId)) redirect("/app/goals");
+
+  const path = `/app/goals/${goalId}`;
+  const targetPath = `${path}/target`;
+  const method = formData.get("progress_method");
+  const requestId = formData.get("request_id");
+  const revision = readRevision(formData);
+  const date = field(formData, "effective_on");
+  if (!isCalendarDate(date)) redirect(`${targetPath}?status=invalid-date`);
+  if (!isNumericGoalMethod(method) || !isUuid(requestId) || revision === null) redirect(`${targetPath}?status=invalid`);
+
+  const progress = readProgressSettings(formData, method);
+  if (!progress) redirect(`${targetPath}?status=invalid`);
+
+  const { data: result, error } = await supabase.rpc("revise_goal_target", {
+    p_goal_id: goalId,
+    p_expected_revision: revision,
+    p_request_id: requestId,
+    p_effective_on: date,
+    p_target: progress.progress_target,
+    p_baseline: progress.progress_baseline,
+  });
+
+  if (result === "missing") redirect("/app/goals");
+  if (result === "stale" || result === "invalid-date" || result === "conflict") redirect(`${targetPath}?status=${result}`);
+  if (result === "invalid" || error?.code === "23514") redirect(`${targetPath}?status=invalid`);
+  if (error || result !== "saved") redirect(`${targetPath}?status=failed&retry=${requestId}`);
+
+  revalidatePath(path);
+  revalidatePath(targetPath);
+  revalidatePath(`${path}/log`);
+  redirect(`${targetPath}?status=saved`);
 }
 
 export async function recordGoalProgress(formData: FormData) {

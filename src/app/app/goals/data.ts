@@ -59,12 +59,39 @@ export function getMilestoneTotals(supabase: SupabaseClient, ownerId: string, go
     .overrideTypes<MilestoneTotals, { merge: false }>();
 }
 
-export type RecordedProgress = { actual: string | null; percentage: number | null };
-export type ProgressEntry = { id: string; method: RecordedGoalMethod; value: string; unit: string | null; recorded_at: string };
+export type RecordedProgress = {
+  actual: string | null;
+  percentage: number | null;
+  target_version_id: number | null;
+  target: string | null;
+  baseline: string | null;
+  target_effective_on: string | null;
+};
+export type ProgressEntry = {
+  id: string;
+  method: RecordedGoalMethod;
+  value: string;
+  unit: string | null;
+  recorded_at: string;
+  target: string | null;
+  target_effective_on: string | null;
+  percentage: number | null;
+  target_imported: boolean;
+};
+type GoalTargetVersion = {
+  id: number;
+  method: "accumulation" | "snapshot";
+  unit: string;
+  target: string;
+  baseline: string | null;
+  effective_on: string;
+  recorded_at: string;
+  imported: boolean;
+};
 export const progressHistoryPageSize = 20;
 
 export function getRecordedProgress(supabase: SupabaseClient, ownerId: string, goalId: string) {
-  return supabase.from("goal_recorded_progress").select("actual, percentage")
+  return supabase.from("goal_recorded_progress").select("actual, percentage, target_version_id, target, baseline, target_effective_on")
     .eq("owner_id", ownerId).eq("goal_id", goalId).maybeSingle()
     .overrideTypes<RecordedProgress, { merge: false }>();
 }
@@ -72,9 +99,21 @@ export function getRecordedProgress(supabase: SupabaseClient, ownerId: string, g
 export function listProgressHistory(supabase: SupabaseClient, ownerId: string, goalId: string, page: number) {
   const offset = (page - 1) * progressHistoryPageSize;
 
-  return supabase.from("goal_progress_history").select("id, method, value, unit, recorded_at")
+  return supabase.from("goal_progress_history").select("id, method, value, unit, recorded_at, target, target_effective_on, percentage, target_imported")
     .eq("owner_id", ownerId).eq("goal_id", goalId).order("recorded_at", { ascending: false }).order("id", { ascending: false })
     .range(offset, offset + progressHistoryPageSize).overrideTypes<ProgressEntry[], { merge: false }>();
+}
+
+export function listGoalTargets(supabase: SupabaseClient, ownerId: string, goalId: string, page: number) {
+  const offset = (page - 1) * progressHistoryPageSize;
+
+  return supabase.from("goal_target_versions").select("id, method, unit, target::text, baseline::text, effective_on, recorded_at, imported")
+    .eq("owner_id", ownerId).eq("goal_id", goalId).order("effective_on", { ascending: false }).order("id", { ascending: false })
+    .range(offset, offset + progressHistoryPageSize).overrideTypes<GoalTargetVersion[], { merge: false }>();
+}
+
+export function getAnyGoalTarget(supabase: SupabaseClient, ownerId: string, goalId: string) {
+  return supabase.from("goal_target_versions").select("id").eq("owner_id", ownerId).eq("goal_id", goalId).limit(1).maybeSingle();
 }
 
 export function listTasks(supabase: SupabaseClient, ownerId: string, goalId: string) {

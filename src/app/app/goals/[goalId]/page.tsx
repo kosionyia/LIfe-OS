@@ -5,8 +5,8 @@ import { notFound, redirect } from "next/navigation";
 import { isUuid } from "@/lib/ids";
 import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
 import { setGoalStatus } from "../actions";
-import { getGoal, getMilestoneTotals, getRecordedProgress, listChildGoals, listMilestones, listProgressHistory, listTasks, progressHistoryPageSize } from "../data";
-import { type GoalStatusAction, formatDate, getGoalStatus, goalStatusActions, goalStatusLabels, horizons, isGoalStatusAction, isRecordedGoalMethod } from "../model";
+import { getAnyGoalTarget, getGoal, getMilestoneTotals, getRecordedProgress, listChildGoals, listMilestones, listProgressHistory, listTasks, progressHistoryPageSize } from "../data";
+import { type GoalStatusAction, formatDate, getGoalStatus, goalStatusActions, goalStatusLabels, horizons, isGoalStatusAction, isNumericGoalMethod, isRecordedGoalMethod } from "../model";
 import { linkClass } from "../styles";
 import { GoalItems } from "./goal-items";
 import { GoalProgress } from "./goal-progress";
@@ -56,7 +56,7 @@ export default async function GoalPage({ params, searchParams }: PageProps<"/app
   const historyPage = Number.isSafeInteger(requestedPage) && requestedPage > 0 &&
     Number.isSafeInteger(requestedPage * progressHistoryPageSize) ? requestedPage : 1;
   const tracksEntries = isRecordedGoalMethod(goal.progress_method);
-  const [parent, children, milestones, tasks, milestoneTotals, recorded, entries] = await Promise.all([
+  const [parent, children, milestones, tasks, milestoneTotals, recorded, entries, historicalTarget] = await Promise.all([
     goal.parent_goal_id ? getGoal(supabase, ownerId, goal.parent_goal_id) : null,
     listChildGoals(supabase, ownerId, goalId),
     listMilestones(supabase, ownerId, goalId),
@@ -64,6 +64,7 @@ export default async function GoalPage({ params, searchParams }: PageProps<"/app
     goal.progress_method === "milestones" ? getMilestoneTotals(supabase, ownerId, goalId) : null,
     tracksEntries ? getRecordedProgress(supabase, ownerId, goalId) : null,
     listProgressHistory(supabase, ownerId, goalId, historyPage),
+    isNumericGoalMethod(goal.progress_method) ? null : getAnyGoalTarget(supabase, ownerId, goalId),
   ]);
   const goalStatus = getGoalStatus(goal);
   const actions: GoalStatusAction[] = goalStatus === "archived" ? ["restore"] : [goalStatus === "completed" ? "reopen" : "complete", "archive"];
@@ -97,7 +98,7 @@ export default async function GoalPage({ params, searchParams }: PageProps<"/app
       </header>
 
       {message && <p role={isSuccess ? "status" : "alert"} className="text-sm">{message}</p>}
-      <GoalProgress goal={goal} totals={milestoneTotals?.data ?? null} recorded={recorded?.data ?? null} unavailable={Boolean(milestoneTotals?.error || recorded?.error)} />
+      <GoalProgress goal={goal} totals={milestoneTotals?.data ?? null} recorded={recorded?.data ?? null} hasTargetHistory={Boolean(historicalTarget?.data)} unavailable={Boolean(milestoneTotals?.error || recorded?.error)} />
       {(tracksEntries || entries.error || (entries.data?.length ?? 0) > 0 || historyPage > 1) && (
         <ProgressHistory entries={entries.data} page={historyPage} path={`/app/goals/${goalId}`} />
       )}
