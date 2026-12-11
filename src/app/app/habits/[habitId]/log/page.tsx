@@ -30,7 +30,7 @@ export default async function LogHabitPage({ params, searchParams }: PageProps<"
     getTodayHabitProgress(supabase, ownerId, habitId),
   ]);
 
-  if (!error && !habit) notFound();
+  if (habit?.tracking_type === "checkbox" || (!error && !habit)) notFound();
   const message = typeof status === "string" ? feedback.get(status) : undefined;
   const idempotencyKey = status === "failed" && isUuid(retry) ? retry : randomUUID();
 

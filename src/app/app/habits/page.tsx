@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createHabit } from "./actions";
 import { listDailyHabits } from "./data";
+import { HabitForm } from "./habit-form";
 import { HabitList } from "./habit-list";
-import { quantityInputLimits } from "./quantity";
 import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Habits | Kaira OS" };
@@ -13,13 +12,13 @@ export const dynamic = "force-dynamic";
 const feedback = new Map([
   ["saved", "Habit saved."],
   ["duplicate", "A habit with that name already exists in this category."],
-  ["invalid-text", "Enter a habit name and a unit."],
+  ["invalid-name", "Enter a habit name of up to 80 characters."],
+  ["invalid-text", "Enter a unit of up to 32 characters."],
+  ["invalid-tracking", "Choose a tracking type."],
   ["invalid-target", "Enter a positive daily target with up to three decimal places."],
   ["invalid-category", "Choose one of your saved categories."],
   ["failed", "Couldn’t save the habit. Try again."],
 ]);
-
-const fieldClass = "mt-1 w-full rounded-md border border-neutral-300 bg-stone-50 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-950";
 
 export default async function HabitsPage({ searchParams }: PageProps<"/app/habits">) {
   const supabase = await createSupabaseServerClient();
@@ -50,33 +49,7 @@ export default async function HabitsPage({ searchParams }: PageProps<"/app/habit
           {" to add your first habit."}
         </p>
       ) : (
-        <form action={createHabit} className="space-y-4 rounded-xl border border-neutral-200 p-4 dark:border-neutral-800">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="text-sm font-medium" htmlFor="habit-name">
-              Habit name
-              <input className={fieldClass} id="habit-name" name="name" maxLength={80} required />
-            </label>
-            <label className="text-sm font-medium" htmlFor="habit-category">
-              Category
-              <select className={fieldClass} id="habit-category" name="category_id" defaultValue="" required>
-                <option value="" disabled>Choose a category</option>
-                {categoryResult.data.map(({ id, name }) => <option value={id} key={id}>{name}</option>)}
-              </select>
-            </label>
-            <label className="text-sm font-medium" htmlFor="habit-target">
-              Daily target
-              <input className={fieldClass} id="habit-target" name="daily_target" type="number" inputMode="decimal" {...quantityInputLimits} required />
-            </label>
-            <label className="text-sm font-medium" htmlFor="habit-unit">
-              Unit
-              <input className={fieldClass} id="habit-unit" name="unit" placeholder="e.g. skips" maxLength={32} required />
-            </label>
-          </div>
-          <button type="submit" className="rounded-md bg-neutral-900 px-4 py-2.5 font-medium text-white dark:bg-neutral-100 dark:text-neutral-950">
-            Save habit
-          </button>
-          {message && <p role={status === "saved" ? "status" : "alert"} className="text-sm">{message}</p>}
-        </form>
+        <HabitForm categories={categoryResult.data} message={message} saved={status === "saved"} />
       )}
 
       {habitResult.error ? (

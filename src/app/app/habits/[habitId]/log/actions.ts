@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { isUuid } from "@/lib/ids";
 import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
 import { parsePositiveQuantity } from "../../quantity";
@@ -39,6 +39,8 @@ export async function logHabit(formData: FormData) {
     if (existing?.habit_id !== habitId || existing.quantity !== Number(quantity)) {
       redirect(`${logPath}?status=conflict`);
     }
+  } else if (error?.code === "23503") {
+    notFound();
   } else if (error) {
     redirect(retryUrl);
   }

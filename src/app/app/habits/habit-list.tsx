@@ -10,7 +10,9 @@ export function HabitList({ habits }: { habits: DailyHabit[] }) {
             <p className="font-medium">{habit.name}</p>
             <p className="text-sm text-neutral-600 dark:text-neutral-400">{habit.category.name}</p>
           </div>
-          <p className="text-sm tabular-nums">{formatQuantity(habit.daily_target)} {habit.unit} daily</p>
+          <p className="text-sm tabular-nums">
+            {habit.tracking_type === "checkbox" ? "Daily checkbox" : `${formatQuantity(habit.daily_target)} ${habit.unit} daily`}
+          </p>
         </li>
       ))}
     </ul>

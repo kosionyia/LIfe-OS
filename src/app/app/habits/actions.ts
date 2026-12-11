@@ -17,14 +17,22 @@ export async function createHabit(formData: FormData) {
   if (!supabase || !ownerId) redirect("/login");
 
   const name = readText(formData, "name");
-  const unit = readText(formData, "unit");
-  const target = parsePositiveQuantity(formData.get("daily_target"));
   const categoryId = readText(formData, "category_id");
+  const trackingType = formData.get("tracking_type") ?? "numeric";
+  if (trackingType !== "numeric" && trackingType !== "checkbox") {
+    redirect("/app/habits?status=invalid-tracking");
+  }
 
-  if (!name || name.length > 80 || !unit || unit.length > 32 || /\p{Cc}/u.test(name + unit)) {
+  const unit = trackingType === "numeric" ? readText(formData, "unit") : null;
+  const target = trackingType === "numeric" ? parsePositiveQuantity(formData.get("daily_target")) : null;
+
+  if (!name || name.length > 80 || /\p{Cc}/u.test(name)) {
+    redirect("/app/habits?status=invalid-name");
+  }
+  if (trackingType === "numeric" && (!unit || unit.length > 32 || /\p{Cc}/u.test(unit))) {
     redirect("/app/habits?status=invalid-text");
   }
-  if (!target) {
+  if (trackingType === "numeric" && !target) {
     redirect("/app/habits?status=invalid-target");
   }
   if (!isUuid(categoryId)) redirect("/app/habits?status=invalid-category");
@@ -33,6 +41,7 @@ export async function createHabit(formData: FormData) {
     owner_id: ownerId,
     category_id: categoryId,
     name,
+    tracking_type: trackingType,
     daily_target: target,
     unit,
   });
@@ -44,4 +53,29 @@ export async function createHabit(formData: FormData) {
   revalidatePath("/app/habits");
   revalidatePath("/app");
   redirect("/app/habits?status=saved");
+}
+
+export async function setTodayHabitCompletion(formData: FormData) {
+  const supabase = await createSupabaseServerClient();
+  const ownerId = await getOwnerId(supabase);
+  if (!supabase || !ownerId) redirect("/login");
+
+  const habitId = formData.get("habit_id");
+  const localDate = readText(formData, "local_date");
+  const completed = formData.get("completed");
+  if (!isUuid(habitId) || !/^\d{4}-\d{2}-\d{2}$/.test(localDate) ||
+    (completed !== "true" && completed !== "false")) {
+    redirect("/app?checkoff=failed");
+  }
+
+  const { error } = await supabase.rpc("set_today_habit_completion", {
+    p_habit_id: habitId,
+    p_local_date: localDate,
+    p_completed: completed === "true",
+  });
+
+  if (error?.code === "22023") redirect("/app?checkoff=day-changed");
+  if (error) redirect("/app?checkoff=failed");
+  revalidatePath("/app");
+  redirect(completed === "true" ? "/app?checkoff=done" : "/app?checkoff=undone");
 }
