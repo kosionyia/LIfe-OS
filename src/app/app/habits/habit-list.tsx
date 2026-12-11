@@ -24,6 +24,13 @@ export function HabitList({ habits }: { habits: TodayHabitProgress[] }) {
             {!habit.scheduled_today && <HabitLogAction habit={habit} fromHabits />}
             <Link
               className="rounded-md border border-neutral-300 px-4 py-2 text-sm font-medium dark:border-neutral-700"
+              href={`/app/habits/${habit.id}/history`}
+              aria-label={`History for ${habit.name}`}
+            >
+              History
+            </Link>
+            <Link
+              className="rounded-md border border-neutral-300 px-4 py-2 text-sm font-medium dark:border-neutral-700"
               href={`/app/habits/${habit.id}/settings`}
               aria-label={`Settings for ${habit.name}`}
             >

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { formatDate, nextCalendarDate } from "@/lib/calendar-date";
+import { formatDate, shiftCalendarDate } from "@/lib/calendar-date";
 import { isUuid } from "@/lib/ids";
 import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
 import { reviseHabitSettings } from "../../actions";
@@ -63,7 +63,7 @@ export default async function HabitSettingsPage({ params, searchParams }: PagePr
             <input name="habit_id" type="hidden" value={habit.id} />
             <label className="block text-sm font-medium">
               Start date (Lagos)
-              <input className={inputClass} name="valid_from" type="date" min={nextCalendarDate(habit.local_date)} max="9999-12-31" required />
+              <input className={inputClass} name="valid_from" type="date" min={shiftCalendarDate(habit.local_date, 1)} max="9999-12-31" required />
             </label>
             <HabitScheduleFields key={habit.settings_effective_on} initialDays={habit.weekdays} />
             {habit.tracking_type === "numeric" && (
