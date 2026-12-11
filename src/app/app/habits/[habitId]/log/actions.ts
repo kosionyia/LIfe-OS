@@ -15,9 +15,12 @@ export async function logHabit(formData: FormData) {
   if (!isUuid(habitId)) redirect("/app");
 
   const logPath = `/app/habits/${habitId}/log`;
+  const fromHabits = formData.get("from") === "habits";
+  const returnPath = fromHabits ? "/app/habits" : "/app";
+  const originQuery = fromHabits ? "&from=habits" : "";
   const quantity = parsePositiveQuantity(formData.get("quantity"));
   const idempotencyKey = formData.get("idempotency_key");
-  if (!quantity || !isUuid(idempotencyKey)) redirect(`${logPath}?status=invalid`);
+  if (!quantity || !isUuid(idempotencyKey)) redirect(`${logPath}?status=invalid${originQuery}`);
 
   const { error } = await supabase.from("activity_logs").insert({
     owner_id: ownerId,
@@ -26,7 +29,7 @@ export async function logHabit(formData: FormData) {
     idempotency_key: idempotencyKey,
   });
 
-  const retryUrl = `${logPath}?status=failed&retry=${idempotencyKey}`;
+  const retryUrl = `${logPath}?status=failed&retry=${idempotencyKey}${originQuery}`;
   if (error?.code === "23505") {
     const { data: existing, error: lookupError } = await supabase
       .from("activity_logs")
@@ -37,7 +40,7 @@ export async function logHabit(formData: FormData) {
 
     if (lookupError) redirect(retryUrl);
     if (existing?.habit_id !== habitId || existing.quantity !== Number(quantity)) {
-      redirect(`${logPath}?status=conflict`);
+      redirect(`${logPath}?status=conflict${originQuery}`);
     }
   } else if (error?.code === "23503") {
     notFound();
@@ -46,6 +49,7 @@ export async function logHabit(formData: FormData) {
   }
 
   revalidatePath("/app");
+  revalidatePath("/app/habits");
   revalidatePath(logPath);
-  redirect("/app?entry=saved");
+  redirect(`${returnPath}?entry=saved`);
 }

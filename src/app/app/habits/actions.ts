@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { isUuid } from "@/lib/ids";
 import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
 import { parsePositiveQuantity } from "./quantity";
+import { parseHabitWeekdays } from "./schedule";
 
 function readText(formData: FormData, field: string) {
   const value = formData.get(field);
@@ -36,6 +37,8 @@ export async function createHabit(formData: FormData) {
     redirect("/app/habits?status=invalid-target");
   }
   if (!isUuid(categoryId)) redirect("/app/habits?status=invalid-category");
+  const weekdays = parseHabitWeekdays(formData);
+  if (!weekdays) redirect("/app/habits?status=invalid-schedule");
 
   const { error } = await supabase.from("habits").insert({
     owner_id: ownerId,
@@ -44,6 +47,7 @@ export async function createHabit(formData: FormData) {
     tracking_type: trackingType,
     daily_target: target,
     unit,
+    weekdays,
   });
 
   if (error?.code === "23503") redirect("/app/habits?status=invalid-category");
@@ -63,9 +67,10 @@ export async function setTodayHabitCompletion(formData: FormData) {
   const habitId = formData.get("habit_id");
   const localDate = readText(formData, "local_date");
   const completed = formData.get("completed");
+  const returnPath = formData.get("from") === "habits" ? "/app/habits" : "/app";
   if (!isUuid(habitId) || !/^\d{4}-\d{2}-\d{2}$/.test(localDate) ||
     (completed !== "true" && completed !== "false")) {
-    redirect("/app?checkoff=failed");
+    redirect(`${returnPath}?checkoff=failed`);
   }
 
   const { error } = await supabase.rpc("set_today_habit_completion", {
@@ -74,8 +79,9 @@ export async function setTodayHabitCompletion(formData: FormData) {
     p_completed: completed === "true",
   });
 
-  if (error?.code === "22023") redirect("/app?checkoff=day-changed");
-  if (error) redirect("/app?checkoff=failed");
+  if (error?.code === "22023") redirect(`${returnPath}?checkoff=day-changed`);
+  if (error) redirect(`${returnPath}?checkoff=failed`);
   revalidatePath("/app");
-  redirect(completed === "true" ? "/app?checkoff=done" : "/app?checkoff=undone");
+  revalidatePath("/app/habits");
+  redirect(`${returnPath}?checkoff=${completed === "true" ? "done" : "undone"}`);
 }

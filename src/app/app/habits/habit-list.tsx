@@ -1,18 +1,25 @@
-import type { DailyHabit } from "./data";
+import { HabitLogAction } from "./habit-log-action";
+import type { TodayHabitProgress } from "./progress";
 import { formatQuantity } from "./quantity";
+import { formatHabitSchedule } from "./schedule";
 
-export function HabitList({ habits }: { habits: DailyHabit[] }) {
+export function HabitList({ habits }: { habits: TodayHabitProgress[] }) {
   return (
     <ul className="divide-y divide-neutral-200 rounded-xl border border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800">
       {habits.map((habit) => (
-        <li className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 wrap-break-word px-4 py-3" key={habit.id}>
+        <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 wrap-break-word px-4 py-3" key={habit.id}>
           <div className="min-w-0">
             <p className="font-medium">{habit.name}</p>
-            <p className="text-sm text-neutral-600 dark:text-neutral-400">{habit.category.name}</p>
+            <p className="text-sm text-neutral-600 dark:text-neutral-400">{habit.category_name}</p>
+            <p className="text-sm tabular-nums">
+              {habit.tracking_type === "checkbox" ? "Checkbox" : `Target ${formatQuantity(habit.daily_target)} ${habit.unit}`}
+              {" · "}{formatHabitSchedule(habit.weekdays)}
+            </p>
+            {!habit.scheduled_today && habit.tracking_type === "numeric" && habit.actual_quantity > 0 && (
+              <p className="text-sm">{formatQuantity(habit.actual_quantity)} {habit.unit} logged today</p>
+            )}
           </div>
-          <p className="text-sm tabular-nums">
-            {habit.tracking_type === "checkbox" ? "Daily checkbox" : `${formatQuantity(habit.daily_target)} ${habit.unit} daily`}
-          </p>
+          {!habit.scheduled_today && <HabitLogAction habit={habit} fromHabits />}
         </li>
       ))}
     </ul>

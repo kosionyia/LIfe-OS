@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { listDailyHabits } from "./data";
 import { HabitForm } from "./habit-form";
 import { HabitList } from "./habit-list";
+import { CheckoffFeedback } from "./habit-log-action";
+import { listHabitProgress } from "./progress";
 import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Habits | Kaira OS" };
@@ -17,6 +18,7 @@ const feedback = new Map([
   ["invalid-tracking", "Choose a tracking type."],
   ["invalid-target", "Enter a positive daily target with up to three decimal places."],
   ["invalid-category", "Choose one of your saved categories."],
+  ["invalid-schedule", "Choose at least one day for your habit’s schedule."],
   ["failed", "Couldn’t save the habit. Try again."],
 ]);
 
@@ -25,10 +27,10 @@ export default async function HabitsPage({ searchParams }: PageProps<"/app/habit
   const ownerId = await getOwnerId(supabase);
   if (!supabase || !ownerId) redirect("/login");
 
-  const [{ status }, categoryResult, habitResult] = await Promise.all([
+  const [{ status, checkoff, entry }, categoryResult, habitResult] = await Promise.all([
     searchParams,
     supabase.from("categories").select("id, name").eq("owner_id", ownerId).order("name"),
-    listDailyHabits(supabase, ownerId),
+    listHabitProgress(supabase, ownerId),
   ]);
   const message = typeof status === "string" ? feedback.get(status) : undefined;
 
@@ -52,6 +54,8 @@ export default async function HabitsPage({ searchParams }: PageProps<"/app/habit
         <HabitForm categories={categoryResult.data} message={message} saved={status === "saved"} />
       )}
 
+      <CheckoffFeedback checkoff={checkoff} />
+      {entry === "saved" && <p role="status" className="text-sm">Entry saved.</p>}
       {habitResult.error ? (
         <p role="alert" className="text-sm">Couldn’t load habits. Refresh to try again.</p>
       ) : habitResult.data.length > 0 ? (
