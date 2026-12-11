@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { signOut } from "@/app/auth-actions";
 import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
+import { HabitDayExceptionButton, HabitDayExceptionFeedback } from "./habits/habit-day-exception";
 import { CheckoffFeedback, HabitLogAction } from "./habits/habit-log-action";
 import { listHabitProgress } from "./habits/progress";
 import { formatQuantity } from "./habits/quantity";
@@ -15,7 +16,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/app">) {
   const ownerId = await getOwnerId(supabase);
   if (!supabase || !ownerId) redirect("/login");
 
-  const [{ error, entry, checkoff }, habits] = await Promise.all([
+  const [{ error, entry, checkoff, habitDay }, habits] = await Promise.all([
     searchParams,
     listHabitProgress(supabase, ownerId, { scheduledOnly: true }),
   ]);
@@ -48,6 +49,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/app">) {
         <h2 id="scheduled-habits-heading" className="text-xl font-semibold">Scheduled habits</h2>
         {entry === "saved" && <p role="status" className="text-sm">Entry saved.</p>}
         <CheckoffFeedback checkoff={checkoff} />
+        <HabitDayExceptionFeedback status={habitDay} />
         {habits.error ? (
           <p role="alert" className="text-sm">Couldn’t load habits. Refresh to try again.</p>
         ) : habits.data.length > 0 ? (
@@ -62,11 +64,23 @@ export default async function TodayPage({ searchParams }: PageProps<"/app">) {
                       {formatQuantity(habit.actual_quantity)} / {formatQuantity(habit.daily_target)} {habit.unit}
                     </p>
                   )}
-                  {habit.target_met && (
+                  {habit.day_exception === "skipped" && <p className="text-sm font-medium">Skipped today</p>}
+                  {habit.day_exception === "rest" && <p className="text-sm font-medium">Planned rest</p>}
+                  {!habit.day_exception && habit.target_met && (
                     <p className="text-sm font-medium text-teal-800 dark:text-teal-300">Completed today</p>
                   )}
                 </div>
-                <HabitLogAction habit={habit} />
+                <div className="flex flex-wrap items-center gap-2">
+                  {!habit.day_exception && <HabitLogAction habit={habit} />}
+                  {(habit.day_exception || !habit.target_met) && (
+                    <HabitDayExceptionButton
+                      habitId={habit.id}
+                      date={habit.local_date}
+                      action={habit.day_exception === "rest" ? "cancel-rest" : habit.day_exception === "skipped" ? "undo-skip" : "skip"}
+                      description={habit.name}
+                    />
+                  )}
+                </div>
               </li>
             ))}
           </ul>

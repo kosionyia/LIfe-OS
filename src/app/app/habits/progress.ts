@@ -13,12 +13,13 @@ export type TodayHabitProgress = {
   local_date: string;
   weekdays: number[];
   scheduled_today: boolean;
+  day_exception: "skipped" | "rest" | null;
 } & HabitTracking;
 
 function todayProgressQuery(supabase: SupabaseClient, ownerId: string) {
   return supabase
     .from("today_habit_progress")
-    .select("id, name, tracking_type, daily_target, unit, category_name, actual_quantity, target_met, local_date, weekdays, scheduled_today")
+    .select("id, name, tracking_type, daily_target, unit, category_name, actual_quantity, target_met, local_date, weekdays, scheduled_today, day_exception")
     .eq("owner_id", ownerId);
 }
 
@@ -35,4 +36,16 @@ export function getTodayHabitProgress(supabase: SupabaseClient, ownerId: string,
     .eq("id", habitId)
     .maybeSingle()
     .overrideTypes<TodayHabitProgress, { merge: false }>();
+}
+
+export function listPlannedRest(supabase: SupabaseClient, ownerId: string, habitId: string, fromDate: string) {
+  return supabase
+    .from("habit_day_exceptions")
+    .select("local_date")
+    .eq("owner_id", ownerId)
+    .eq("habit_id", habitId)
+    .eq("kind", "rest")
+    .gte("local_date", fromDate)
+    .order("local_date")
+    .overrideTypes<{ local_date: string }[], { merge: false }>();
 }

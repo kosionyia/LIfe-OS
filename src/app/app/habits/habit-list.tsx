@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { HabitLogAction } from "./habit-log-action";
 import type { TodayHabitProgress } from "./progress";
 import { formatQuantity } from "./quantity";
@@ -19,7 +20,16 @@ export function HabitList({ habits }: { habits: TodayHabitProgress[] }) {
               <p className="text-sm">{formatQuantity(habit.actual_quantity)} {habit.unit} logged today</p>
             )}
           </div>
-          {!habit.scheduled_today && <HabitLogAction habit={habit} fromHabits />}
+          <div className="flex flex-wrap items-center gap-2">
+            {!habit.scheduled_today && <HabitLogAction habit={habit} fromHabits />}
+            <Link
+              className="rounded-md border border-neutral-300 px-4 py-2 text-sm font-medium dark:border-neutral-700"
+              href={`/app/habits/${habit.id}/rest`}
+              aria-label={`Plan rest for ${habit.name}`}
+            >
+              Plan rest
+            </Link>
+          </div>
         </li>
       ))}
     </ul>

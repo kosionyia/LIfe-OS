@@ -37,17 +37,7 @@ export function isRecordedGoalMethod(value: unknown): value is RecordedGoalMetho
   return isNumericGoalMethod(value) || value === "manual";
 }
 
-export function isCalendarDate(value: string) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith("0000")) return false;
-  const date = new Date(`${value}T00:00:00Z`);
-  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
-}
-
-const dateFormatter = new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeZone: "UTC" });
-
-export function formatDate(value: string) {
-  return dateFormatter.format(new Date(`${value}T00:00:00Z`));
-}
+export { formatDate, isCalendarDate } from "@/lib/calendar-date";
 
 export const goalStatusLabels = { active: "Active", completed: "Completed", archived: "Archived" } as const;
 

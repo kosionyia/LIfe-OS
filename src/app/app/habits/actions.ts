@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { isCalendarDate } from "@/lib/calendar-date";
 import { isUuid } from "@/lib/ids";
 import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
 import { parsePositiveQuantity } from "./quantity";
@@ -84,4 +85,38 @@ export async function setTodayHabitCompletion(formData: FormData) {
   revalidatePath("/app");
   revalidatePath("/app/habits");
   redirect(`${returnPath}?checkoff=${completed === "true" ? "done" : "undone"}`);
+}
+
+export async function changeHabitDayException(formData: FormData) {
+  const supabase = await createSupabaseServerClient();
+  const ownerId = await getOwnerId(supabase);
+  if (!supabase || !ownerId) redirect("/login");
+
+  const habitId = formData.get("habit_id");
+  if (!isUuid(habitId)) redirect("/app");
+
+  const restPath = `/app/habits/${habitId}/rest`;
+  const fromRestPage = formData.get("from") === "rest";
+  const returnPath = fromRestPage ? restPath : "/app";
+  const action = formData.get("exception_action");
+  const date = readText(formData, "local_date");
+  if (action !== "skip" && action !== "undo-skip" && action !== "plan-rest" && action !== "cancel-rest") {
+    redirect(`${returnPath}?habitDay=failed`);
+  }
+  if (!isCalendarDate(date)) redirect(`${returnPath}?habitDay=invalid-date`);
+
+  const { error } = await supabase.rpc("change_habit_day_exception", {
+    p_habit_id: habitId,
+    p_local_date: date,
+    p_action: action,
+  });
+  if (error?.code === "22023") redirect(`${returnPath}?habitDay=invalid-date`);
+  if (error?.code === "PT422") redirect(`${returnPath}?habitDay=off-schedule`);
+  if (error?.code === "PT409") redirect(`${returnPath}?habitDay=status-changed`);
+  if (error) redirect(`${returnPath}?habitDay=failed`);
+
+  revalidatePath("/app");
+  revalidatePath("/app/habits");
+  revalidatePath(restPath);
+  redirect(`${returnPath}?habitDay=${action}`);
 }
