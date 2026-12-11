@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { formatDate } from "@/lib/calendar-date";
+import { formatDate, nextCalendarDate } from "@/lib/calendar-date";
 import { isUuid } from "@/lib/ids";
 import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
 import { changeHabitDayException } from "../../actions";
@@ -27,8 +27,6 @@ export default async function HabitRestPage({ params, searchParams }: PageProps<
   if (!error && !habit) notFound();
 
   const upcoming = habit ? await listPlannedRest(supabase, ownerId, habitId, habit.local_date) : null;
-  const tomorrow = habit ? new Date(`${habit.local_date}T00:00:00Z`) : null;
-  if (tomorrow) tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
 
   return (
     <main className="mx-auto w-full max-w-lg space-y-6 px-6 py-12">
@@ -55,7 +53,7 @@ export default async function HabitRestPage({ params, searchParams }: PageProps<
                 className="mt-1 block w-full rounded-md border border-neutral-300 bg-transparent px-3 py-2 dark:border-neutral-700"
                 name="local_date"
                 type="date"
-                min={tomorrow?.toISOString().slice(0, 10)}
+                min={nextCalendarDate(habit.local_date)}
                 max="9999-12-31"
                 required
               />

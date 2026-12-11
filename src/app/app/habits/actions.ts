@@ -120,3 +120,33 @@ export async function changeHabitDayException(formData: FormData) {
   revalidatePath(restPath);
   redirect(`${returnPath}?habitDay=${action}`);
 }
+
+export async function reviseHabitSettings(formData: FormData) {
+  const supabase = await createSupabaseServerClient();
+  const ownerId = await getOwnerId(supabase);
+  if (!supabase || !ownerId) redirect("/login");
+
+  const habitId = formData.get("habit_id");
+  if (!isUuid(habitId)) redirect("/app/habits");
+
+  const path = `/app/habits/${habitId}/settings`;
+  const date = readText(formData, "valid_from");
+  if (!isCalendarDate(date)) redirect(`${path}?status=invalid-date`);
+  const weekdays = parseHabitWeekdays(formData);
+  if (!weekdays) redirect(`${path}?status=invalid-schedule`);
+
+  const rawTarget = formData.get("daily_target");
+  const target = parsePositiveQuantity(rawTarget);
+  if (rawTarget !== null && !target) redirect(`${path}?status=invalid-target`);
+
+  const { data, error } = await supabase.rpc("revise_habit_settings", {
+    p_habit_id: habitId,
+    p_valid_from: date,
+    p_weekdays: weekdays,
+    p_daily_target: target,
+  });
+
+  if (error || typeof data !== "string") redirect(`${path}?status=failed`);
+  if (data === "saved") revalidatePath(path);
+  redirect(`${path}?status=${data}`);
+}
