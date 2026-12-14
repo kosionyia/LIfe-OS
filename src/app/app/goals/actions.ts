@@ -230,6 +230,7 @@ export async function recordGoalProgress(formData: FormData) {
   if (result === "missing") redirect("/app/goals");
   if (result === "changed") redirect(`${path}?status=progress-changed`);
   if (error?.code === "23514") redirect(feedbackUrl("invalid"));
+  if (error?.code === "PT409") redirect(feedbackUrl("removed"));
   if (error || typeof result !== "string") redirect(feedbackUrl("failed", requestId));
   if (result !== "saved") redirect(feedbackUrl(result));
 

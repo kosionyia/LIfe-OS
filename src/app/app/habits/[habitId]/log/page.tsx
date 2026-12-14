@@ -18,6 +18,7 @@ const feedback = new Map([
   ...Object.entries(activityDateFeedback),
   ["invalid", "Enter a positive amount with up to three decimal places."],
   ["conflict", "An entry with different details already exists. Check the habit history before logging again."],
+  ["removed", "This entry was deleted. Start a new entry if you want to log it again."],
   ["failed", "The save couldn’t be confirmed. Re-enter the same details to retry safely."],
 ]);
 const inputClass = "mt-1 block w-full rounded-md border border-neutral-300 bg-transparent px-3 py-2 dark:border-neutral-700";

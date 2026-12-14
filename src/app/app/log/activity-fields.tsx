@@ -5,11 +5,13 @@ export function ActivityFields({
   min,
   max,
   inputClass,
+  note,
 }: {
   date: string;
   min?: string;
   max: string;
   inputClass: string;
+  note?: string | null;
 }) {
   return (
     <>
@@ -19,7 +21,7 @@ export function ActivityFields({
       </label>
       <label className="block text-sm font-medium">
         Note (optional)
-        <textarea className={inputClass} name="note" rows={2} maxLength={activityNoteMaxLength} />
+        <textarea className={inputClass} name="note" rows={2} maxLength={activityNoteMaxLength} defaultValue={note ?? ""} />
       </label>
     </>
   );

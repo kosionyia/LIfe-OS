@@ -20,6 +20,7 @@ const feedback = new Map([
   ...Object.entries(activityDateFeedback),
   ["invalid", "Check the amount. Use up to four decimal places."],
   ["conflict", "This form already saved a different entry. Check the goal history before logging again."],
+  ["removed", "This entry was deleted. Start a new entry if you want to log it again."],
   ["failed", "The save couldn’t be confirmed. Re-enter the same details to retry safely."],
 ]);
 

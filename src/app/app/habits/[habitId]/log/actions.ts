@@ -40,6 +40,7 @@ export async function logHabit(formData: FormData) {
     p_note: details.note,
   });
   if (result === "missing") notFound();
+  if (result === "removed" || error?.code === "PT409") redirect(feedbackUrl("removed"));
   if (error || typeof result !== "string") redirect(feedbackUrl("failed", idempotencyKey));
   if (result !== "saved") redirect(feedbackUrl(result));
 

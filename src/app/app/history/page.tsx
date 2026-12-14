@@ -3,9 +3,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { formatDate, formatLagosTime, lagosDate } from "@/lib/calendar-date";
 import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
-import { formatGoalValue } from "../goals/goal-values";
 import { goalProgressMethods } from "../goals/model";
-import { formatQuantity } from "../habits/quantity";
+import { activityEditorHref, formatActivityAmount } from "./activity-entry";
 import { activityPageSize, listActivityFilterOptions, listActivityHistory, type ActivityEntry } from "./data";
 import { activityHistoryHref, readActivityFilters } from "./filters";
 
@@ -16,14 +15,11 @@ const linkClass = "text-sm font-medium underline underline-offset-4";
 const detailClass = "text-sm text-neutral-600 dark:text-neutral-400";
 const inputClass = "mt-1 block w-full rounded-md border border-neutral-300 bg-stone-50 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-950";
 
-function ActivityRow({ entry }: { entry: ActivityEntry }) {
+function ActivityRow({ entry, back }: { entry: ActivityEntry; back: string }) {
   const habitHistory = `/app/habits/${entry.subject_id}/history`;
   const href = entry.kind === "goal_progress" ? `/app/goals/${entry.subject_id}#progress-history`
     : entry.kind === "habit_amount" ? `${habitHistory}/${entry.local_date}`
     : `${habitHistory}?through=${entry.local_date}#day-${entry.local_date}`;
-  const amount = entry.kind === "habit_checkoff" ? "Checked off"
-    : entry.kind === "habit_amount" ? `${formatQuantity(Number(entry.value))} ${entry.unit}`
-    : formatGoalValue(entry.value, entry.unit);
   const savedDate = lagosDate(new Date(entry.saved_at));
 
   return (
@@ -32,7 +28,7 @@ function ActivityRow({ entry }: { entry: ActivityEntry }) {
         <Link className="min-w-0 font-medium underline underline-offset-4 wrap-break-word" href={href} prefetch={false}>
           {entry.subject_name}
         </Link>
-        <p className="font-medium tabular-nums">{amount}</p>
+        <p className="font-medium tabular-nums">{formatActivityAmount(entry)}</p>
       </div>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <p className={detailClass}>
@@ -45,6 +41,14 @@ function ActivityRow({ entry }: { entry: ActivityEntry }) {
         </p>
       </div>
       {entry.note && <p className="whitespace-pre-wrap wrap-break-word text-sm">{entry.note}</p>}
+      <div className="flex flex-wrap gap-x-4">
+        <Link className={linkClass} href={activityEditorHref(entry.kind, entry.entry_id, back)} prefetch={false}>
+          Edit<span className="sr-only"> entry for {entry.subject_name}</span>
+        </Link>
+        <Link className={linkClass} href={activityEditorHref(entry.kind, entry.entry_id, back, true)} prefetch={false}>
+          Delete<span className="sr-only"> entry for {entry.subject_name}</span>
+        </Link>
+      </div>
     </li>
   );
 }
@@ -67,6 +71,7 @@ export default async function ActivityHistoryPage({ searchParams }: PageProps<"/
   const days = Map.groupBy(entries, (entry) => entry.local_date);
   const hasOlder = (result?.data?.length ?? 0) > activityPageSize;
   const filtered = Boolean(filters.from || filters.to || filters.category || filters.subject);
+  const back = activityHistoryHref(filters, page);
 
   return (
     <main className="mx-auto w-full max-w-3xl space-y-6 px-6 py-12">
@@ -77,6 +82,9 @@ export default async function ActivityHistoryPage({ searchParams }: PageProps<"/
         </nav>
         <h1 className="text-3xl font-semibold tracking-tight">Activity history</h1>
         <p className={detailClass}>Dates and times in Lagos</p>
+        {params.activity === "saved" && <p role="status" className="text-sm">Entry updated.</p>}
+        {params.activity === "deleted" && <p role="status" className="text-sm">Entry deleted.</p>}
+        {params.activity === "missing" && <p role="status" className="text-sm">That entry is no longer available.</p>}
       </header>
 
       <form action="/app/history" method="get" aria-label="Filter activity history" className="space-y-4 rounded-xl border border-neutral-200 p-4 dark:border-neutral-800">
@@ -136,7 +144,7 @@ export default async function ActivityHistoryPage({ searchParams }: PageProps<"/
             <section key={date} aria-labelledby={`activity-${date}`} className="space-y-2">
               <h2 id={`activity-${date}`} className="font-semibold"><time dateTime={date}>{formatDate(date)}</time></h2>
               <ul className="divide-y divide-neutral-200 rounded-xl border border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800">
-                {dayEntries.map((entry) => <ActivityRow key={`${entry.kind}:${entry.entry_id}`} entry={entry} />)}
+                {dayEntries.map((entry) => <ActivityRow key={`${entry.kind}:${entry.entry_id}`} entry={entry} back={back} />)}
               </ul>
             </section>
           ))}
