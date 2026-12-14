@@ -34,7 +34,13 @@ export default async function TodayPage({ searchParams }: PageProps<"/app">) {
       {error === "sign-out" && (
         <p role="alert" className="mt-4 text-sm text-red-700 dark:text-red-300">Sign-out failed. Try again.</p>
       )}
-      <nav aria-label="Manage plans" className="mt-8 flex flex-wrap gap-3">
+      <nav aria-label="Today actions" className="mt-8 flex flex-wrap gap-3">
+        <Link
+          className="rounded-md bg-neutral-900 px-4 py-2.5 text-sm font-medium text-white dark:bg-neutral-100 dark:text-neutral-950"
+          href="/app/log"
+        >
+          Quick log
+        </Link>
         <Link className="rounded-md border border-neutral-300 px-4 py-2.5 text-sm font-medium dark:border-neutral-700" href="/app/goals">
           Manage goals
         </Link>
