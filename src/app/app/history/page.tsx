@@ -12,6 +12,7 @@ export const metadata: Metadata = { title: "Activity history | Kaira OS" };
 export const dynamic = "force-dynamic";
 
 const linkClass = "text-sm font-medium underline underline-offset-4";
+const rowActionClass = `inline-flex min-h-11 min-w-11 items-center ${linkClass}`;
 const detailClass = "text-sm text-neutral-600 dark:text-neutral-400";
 const inputClass = "mt-1 block w-full rounded-md border border-neutral-300 bg-stone-50 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-950";
 
@@ -42,10 +43,10 @@ function ActivityRow({ entry, back }: { entry: ActivityEntry; back: string }) {
       </div>
       {entry.note && <p className="whitespace-pre-wrap wrap-break-word text-sm">{entry.note}</p>}
       <div className="flex flex-wrap gap-x-4">
-        <Link className={linkClass} href={activityEditorHref(entry.kind, entry.entry_id, back)} prefetch={false}>
+        <Link className={rowActionClass} href={activityEditorHref(entry.kind, entry.entry_id, back)} prefetch={false}>
           Edit<span className="sr-only"> entry for {entry.subject_name}</span>
         </Link>
-        <Link className={linkClass} href={activityEditorHref(entry.kind, entry.entry_id, back, true)} prefetch={false}>
+        <Link className={rowActionClass} href={activityEditorHref(entry.kind, entry.entry_id, back, true)} prefetch={false}>
           Delete<span className="sr-only"> entry for {entry.subject_name}</span>
         </Link>
       </div>
@@ -129,10 +130,10 @@ export default async function ActivityHistoryPage({ searchParams }: PageProps<"/
           <p role="alert" className="text-sm">Some filter options couldn’t load. Refresh to try again.</p>
         )}
         <div className="flex flex-wrap items-center gap-4">
-          <button className="rounded-md bg-neutral-900 px-4 py-2.5 text-sm font-medium text-white dark:bg-neutral-100 dark:text-neutral-950" type="submit">
+          <button className="min-h-11 rounded-md bg-neutral-900 px-4 py-2.5 text-sm font-medium text-white dark:bg-neutral-100 dark:text-neutral-950" type="submit">
             Apply filters
           </button>
-          {(filtered || filterError || page > 1) && <Link className={linkClass} href="/app/history">Clear filters</Link>}
+          {(filtered || filterError || page > 1) && <Link className={rowActionClass} href="/app/history">Clear filters</Link>}
         </div>
       </form>
 

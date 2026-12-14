@@ -2,7 +2,7 @@ import Link from "next/link";
 import { setTodayHabitCompletion } from "./actions";
 import type { TodayHabitProgress } from "./progress";
 
-const habitActionClass = "rounded-md border border-neutral-300 px-4 py-2 text-sm font-medium dark:border-neutral-700";
+const habitActionClass = "inline-flex min-h-11 items-center rounded-md border border-neutral-300 px-4 py-2 text-sm font-medium dark:border-neutral-700";
 
 export function HabitLogAction({ habit, from }: { habit: TodayHabitProgress; from?: "habits" | "quick" }) {
   if (habit.tracking_type === "numeric") {

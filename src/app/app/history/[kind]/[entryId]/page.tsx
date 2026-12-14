@@ -86,13 +86,13 @@ export default async function ActivityEntryPage({ params, searchParams }: PagePr
 
           <div className="flex flex-wrap items-center gap-4">
             <button
-              className={deleting ? "rounded-md bg-red-700 px-4 py-2.5 text-sm font-medium text-white"
-                : "rounded-md bg-neutral-900 px-4 py-2.5 text-sm font-medium text-white dark:bg-neutral-100 dark:text-neutral-950"}
+              className={deleting ? "min-h-11 rounded-md bg-red-700 px-4 py-2.5 text-sm font-medium text-white"
+                : "min-h-11 rounded-md bg-neutral-900 px-4 py-2.5 text-sm font-medium text-white dark:bg-neutral-100 dark:text-neutral-950"}
               type="submit"
             >
               {deleting ? "Delete entry" : "Save changes"}
             </button>
-            <Link className={linkClass} href={back}>Cancel</Link>
+            <Link className={`inline-flex min-h-11 items-center ${linkClass}`} href={back}>Cancel</Link>
           </div>
         </form>
       )}

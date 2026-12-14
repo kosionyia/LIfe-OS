@@ -36,7 +36,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/app">) {
       )}
       <nav aria-label="Today actions" className="mt-8 flex flex-wrap gap-3">
         <Link
-          className="rounded-md bg-neutral-900 px-4 py-2.5 text-sm font-medium text-white dark:bg-neutral-100 dark:text-neutral-950"
+          className="inline-flex min-h-11 items-center rounded-md bg-neutral-900 px-4 py-2.5 text-sm font-medium text-white dark:bg-neutral-100 dark:text-neutral-950"
           href="/app/log"
         >
           Quick log

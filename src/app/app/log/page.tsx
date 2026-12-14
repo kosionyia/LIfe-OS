@@ -64,7 +64,7 @@ export default async function QuickLogPage({ searchParams }: PageProps<"/app/log
                   ) : <HabitLogAction habit={habit} from="quick" />}
                   {(habit.tracking_type === "checkbox" || (habit.scheduled_today && habit.day_exception)) && (
                     <Link
-                      className={`text-sm ${linkClass}`}
+                      className={`inline-flex min-h-11 items-center text-sm ${linkClass}`}
                       href={`/app/habits/${habit.id}/log?from=quick`}
                       aria-label={`Date or note for ${habit.name}`}
                       prefetch={false}
@@ -94,7 +94,7 @@ export default async function QuickLogPage({ searchParams }: PageProps<"/app/log
                   <p className={detailClass}>{goal.category.name} · {goalProgressMethods[goal.progress_method]}</p>
                 </div>
                 <Link
-                  className="rounded-md border border-neutral-300 px-4 py-2 text-sm font-medium dark:border-neutral-700"
+                  className="inline-flex min-h-11 items-center rounded-md border border-neutral-300 px-4 py-2 text-sm font-medium dark:border-neutral-700"
                   href={`/app/goals/${goal.id}/log`}
                   aria-label={`Log progress for ${goal.title}`}
                   prefetch={false}
