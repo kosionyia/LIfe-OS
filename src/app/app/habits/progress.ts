@@ -39,6 +39,13 @@ export function getTodayHabitProgress(supabase: SupabaseClient, ownerId: string,
     .overrideTypes<TodayHabitProgress, { merge: false }>();
 }
 
+export function getHabitStartDate(supabase: SupabaseClient, ownerId: string, habitId: string) {
+  return supabase.from("habit_versions").select("valid_from")
+    .eq("owner_id", ownerId).eq("habit_id", habitId)
+    .order("valid_from").limit(1).maybeSingle()
+    .overrideTypes<{ valid_from: string }, { merge: false }>();
+}
+
 export function listPlannedRest(supabase: SupabaseClient, ownerId: string, habitId: string, fromDate: string) {
   return supabase
     .from("habit_day_exceptions")

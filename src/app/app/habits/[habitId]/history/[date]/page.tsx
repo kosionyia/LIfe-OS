@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { formatDate, formatLagosTime, isCalendarDate } from "@/lib/calendar-date";
+import { formatDate, formatLagosTime, isCalendarDate, lagosDate } from "@/lib/calendar-date";
 import { isUuid } from "@/lib/ids";
 import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
 import { habitEntryPageSize, listHabitEntries } from "../../../history";
@@ -48,9 +48,16 @@ export default async function HabitEntriesPage({ params, searchParams }: PagePro
       ) : entries.data.length > 0 ? (
         <ul aria-label="Logged amounts" className="divide-y divide-neutral-200 rounded-xl border border-neutral-200 dark:divide-neutral-800">
           {entries.data.slice(0, habitEntryPageSize).map((entry) => (
-            <li key={entry.id} className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-3">
-              <span className="font-medium tabular-nums">{formatQuantity(entry.quantity)} {habit.unit}</span>
-              <time className="text-sm" dateTime={entry.occurred_at}>{formatLagosTime(entry.occurred_at)}</time>
+            <li key={entry.id} className="space-y-1 px-4 py-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <span className="font-medium tabular-nums">{formatQuantity(entry.quantity)} {habit.unit}</span>
+                <time className="text-sm" dateTime={entry.occurred_at}>
+                  {date === lagosDate(new Date(entry.occurred_at))
+                    ? formatLagosTime(entry.occurred_at)
+                    : `Saved ${formatDate(lagosDate(new Date(entry.occurred_at)))}`}
+                </time>
+              </div>
+              {entry.note && <p className="whitespace-pre-wrap wrap-break-word text-sm">{entry.note}</p>}
             </li>
           ))}
         </ul>

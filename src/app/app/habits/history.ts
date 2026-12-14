@@ -39,12 +39,19 @@ export function listHabitEntries(supabase: SupabaseClient, ownerId: string, habi
   const offset = (page - 1) * habitEntryPageSize;
   return supabase
     .from("activity_logs")
-    .select("id, occurred_at, quantity")
+    .select("id, occurred_at, quantity, note")
     .eq("owner_id", ownerId)
     .eq("habit_id", habitId)
     .eq("local_date", date)
     .order("occurred_at", { ascending: false })
     .order("id", { ascending: false })
     .range(offset, offset + habitEntryPageSize)
-    .overrideTypes<{ id: string; occurred_at: string; quantity: number }[], { merge: false }>();
+    .overrideTypes<{ id: string; occurred_at: string; quantity: number; note: string | null }[], { merge: false }>();
+}
+
+export function listCheckoffNotes(supabase: SupabaseClient, ownerId: string, habitId: string, dates: string[]) {
+  return supabase.from("habit_checkoffs").select("local_date, note")
+    .eq("owner_id", ownerId).eq("habit_id", habitId).in("local_date", dates)
+    .not("note", "is", null)
+    .overrideTypes<{ local_date: string; note: string }[], { merge: false }>();
 }

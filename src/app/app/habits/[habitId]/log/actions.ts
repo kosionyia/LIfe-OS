@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { isUuid } from "@/lib/ids";
 import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
+import { readActivityDetails } from "../../../log/activity-details";
 import { parsePositiveQuantity } from "../../quantity";
 
 export async function logHabit(formData: FormData) {
@@ -15,41 +16,39 @@ export async function logHabit(formData: FormData) {
   if (!isUuid(habitId)) redirect("/app");
 
   const logPath = `/app/habits/${habitId}/log`;
-  const fromHabits = formData.get("from") === "habits";
-  const returnPath = fromHabits ? "/app/habits" : "/app";
-  const originQuery = fromHabits ? "&from=habits" : "";
-  const quantity = parsePositiveQuantity(formData.get("quantity"));
+  const from = formData.get("from");
+  const returnPath = from === "habits" ? "/app/habits" : from === "quick" ? "/app/log" : "/app";
+  const details = readActivityDetails(formData);
+  const rawQuantity = formData.get("quantity");
+  const quantity = parsePositiveQuantity(rawQuantity);
   const idempotencyKey = formData.get("idempotency_key");
-  if (!quantity || !isUuid(idempotencyKey)) redirect(`${logPath}?status=invalid${originQuery}`);
-
-  const { error } = await supabase.from("activity_logs").insert({
-    owner_id: ownerId,
-    habit_id: habitId,
-    quantity,
-    idempotency_key: idempotencyKey,
-  });
-
-  const retryUrl = `${logPath}?status=failed&retry=${idempotencyKey}${originQuery}`;
-  if (error?.code === "23505") {
-    const { data: existing, error: lookupError } = await supabase
-      .from("activity_logs")
-      .select("habit_id, quantity")
-      .eq("owner_id", ownerId)
-      .eq("idempotency_key", idempotencyKey)
-      .maybeSingle();
-
-    if (lookupError) redirect(retryUrl);
-    if (existing?.habit_id !== habitId || existing.quantity !== Number(quantity)) {
-      redirect(`${logPath}?status=conflict${originQuery}`);
-    }
-  } else if (error?.code === "23503") {
-    notFound();
-  } else if (error) {
-    redirect(retryUrl);
+  function feedbackUrl(status: string, retry?: string) {
+    const query = new URLSearchParams({ status });
+    if (from === "habits" || from === "quick") query.set("from", from);
+    if (details.date) query.set("date", details.date);
+    if (retry) query.set("retry", retry);
+    return `${logPath}?${query}`;
   }
+
+  if (details.error) redirect(feedbackUrl(details.error));
+  if (!isUuid(idempotencyKey) || (rawQuantity !== null && !quantity)) redirect(feedbackUrl("invalid"));
+  const { data: result, error } = await supabase.rpc("record_habit_activity", {
+    p_habit_id: habitId,
+    p_request_id: idempotencyKey,
+    p_local_date: details.date,
+    p_quantity: quantity,
+    p_note: details.note,
+  });
+  if (result === "missing") notFound();
+  if (error || typeof result !== "string") redirect(feedbackUrl("failed", idempotencyKey));
+  if (result !== "saved") redirect(feedbackUrl(result));
 
   revalidatePath("/app");
   revalidatePath("/app/habits");
+  revalidatePath("/app/log");
+  const historyPath = `/app/habits/${habitId}/history`;
+  revalidatePath(historyPath);
+  if (details.date) revalidatePath(`${historyPath}/${details.date}`);
   revalidatePath(logPath);
   redirect(`${returnPath}?entry=saved`);
 }

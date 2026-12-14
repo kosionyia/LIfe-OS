@@ -21,7 +21,7 @@ export function HabitList({ habits }: { habits: TodayHabitProgress[] }) {
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {!habit.scheduled_today && <HabitLogAction habit={habit} fromHabits />}
+            {!habit.scheduled_today && <HabitLogAction habit={habit} from="habits" />}
             <Link
               className="rounded-md border border-neutral-300 px-4 py-2 text-sm font-medium dark:border-neutral-700"
               href={`/app/habits/${habit.id}/history`}

@@ -4,12 +4,12 @@ import type { TodayHabitProgress } from "./progress";
 
 const habitActionClass = "rounded-md border border-neutral-300 px-4 py-2 text-sm font-medium dark:border-neutral-700";
 
-export function HabitLogAction({ habit, fromHabits = false }: { habit: TodayHabitProgress; fromHabits?: boolean }) {
+export function HabitLogAction({ habit, from }: { habit: TodayHabitProgress; from?: "habits" | "quick" }) {
   if (habit.tracking_type === "numeric") {
     return (
       <Link
         className={habitActionClass}
-        href={`/app/habits/${habit.id}/log${fromHabits ? "?from=habits" : ""}`}
+        href={`/app/habits/${habit.id}/log${from ? `?from=${from}` : ""}`}
         aria-label={`Log ${habit.name}`}
         prefetch={false}
       >
@@ -23,7 +23,7 @@ export function HabitLogAction({ habit, fromHabits = false }: { habit: TodayHabi
       <input name="habit_id" type="hidden" value={habit.id} />
       <input name="local_date" type="hidden" value={habit.local_date} />
       <input name="completed" type="hidden" value={habit.target_met ? "false" : "true"} />
-      {fromHabits && <input name="from" type="hidden" value="habits" />}
+      {from === "habits" && <input name="from" type="hidden" value="habits" />}
       <button
         className={habitActionClass}
         type="submit"

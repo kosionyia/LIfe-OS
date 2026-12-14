@@ -15,14 +15,15 @@ const rowClass = "flex flex-wrap items-center justify-between gap-3 px-4 py-3";
 const detailClass = "text-sm text-neutral-600 dark:text-neutral-400";
 const linkClass = "font-medium underline underline-offset-4";
 
-export default async function QuickLogPage() {
+export default async function QuickLogPage({ searchParams }: PageProps<"/app/log">) {
   const supabase = await createSupabaseServerClient();
   const ownerId = await getOwnerId(supabase);
   if (!supabase || !ownerId) redirect("/login");
 
-  const [habits, goals] = await Promise.all([
+  const [habits, goals, { entry }] = await Promise.all([
     listHabitProgress(supabase, ownerId),
     listGoals(supabase, ownerId),
+    searchParams,
   ]);
   const loggableGoals = goals.data?.filter(
     (goal) => getGoalStatus(goal) === "active" && isRecordedGoalMethod(goal.progress_method),
@@ -33,6 +34,7 @@ export default async function QuickLogPage() {
       <header className="space-y-2">
         <Link className={`${detailClass} underline underline-offset-4`} href="/app">Back to Today</Link>
         <h1 className="text-3xl font-semibold tracking-tight">Quick log</h1>
+        {entry === "saved" && <p role="status" className="text-sm">Entry saved.</p>}
       </header>
 
       <section aria-labelledby="quick-log-habits" className="space-y-3">
@@ -53,9 +55,21 @@ export default async function QuickLogPage() {
                     <p className={detailClass}>Checked off today</p>
                   )}
                 </div>
-                {habit.scheduled_today && habit.day_exception ? (
-                  <p className="text-sm font-medium">{habit.day_exception === "rest" ? "Planned rest" : "Skipped today"}</p>
-                ) : <HabitLogAction habit={habit} />}
+                <div className="flex flex-wrap items-center gap-3">
+                  {habit.scheduled_today && habit.day_exception ? (
+                    <p className="text-sm font-medium">{habit.day_exception === "rest" ? "Planned rest" : "Skipped today"}</p>
+                  ) : <HabitLogAction habit={habit} from="quick" />}
+                  {(habit.tracking_type === "checkbox" || (habit.scheduled_today && habit.day_exception)) && (
+                    <Link
+                      className={`text-sm ${linkClass}`}
+                      href={`/app/habits/${habit.id}/log?from=quick`}
+                      aria-label={`Date or note for ${habit.name}`}
+                      prefetch={false}
+                    >
+                      Date or note
+                    </Link>
+                  )}
+                </div>
               </li>
             ))}
           </ul>

@@ -10,6 +10,7 @@ export type Goal = {
   horizon: Horizon;
   starts_on: string | null;
   ends_on: string | null;
+  created_at: string;
   completed_at: string | null;
   archived_at: string | null;
   progress_method: GoalProgressMethod;
@@ -24,7 +25,7 @@ export type Task = GoalItem & { milestone_id: string | null };
 
 function goalsQuery(supabase: SupabaseClient, ownerId: string) {
   return supabase.from("goals")
-    .select("id, category_id, edit_revision, parent_goal_id, title, horizon, starts_on, ends_on, completed_at, archived_at, progress_method, progress_target::text, progress_unit, progress_baseline::text, category:categories!inner(name)")
+    .select("id, category_id, edit_revision, parent_goal_id, title, horizon, starts_on, ends_on, created_at, completed_at, archived_at, progress_method, progress_target::text, progress_unit, progress_baseline::text, category:categories!inner(name)")
     .eq("owner_id", ownerId);
 }
 
@@ -73,6 +74,8 @@ export type ProgressEntry = {
   value: string;
   unit: string | null;
   recorded_at: string;
+  local_date: string;
+  note: string | null;
   target: string | null;
   target_effective_on: string | null;
   percentage: number | null;
@@ -99,8 +102,9 @@ export function getRecordedProgress(supabase: SupabaseClient, ownerId: string, g
 export function listProgressHistory(supabase: SupabaseClient, ownerId: string, goalId: string, page: number) {
   const offset = (page - 1) * progressHistoryPageSize;
 
-  return supabase.from("goal_progress_history").select("id, method, value, unit, recorded_at, target, target_effective_on, percentage, target_imported")
-    .eq("owner_id", ownerId).eq("goal_id", goalId).order("recorded_at", { ascending: false }).order("id", { ascending: false })
+  return supabase.from("goal_progress_history").select("id, method, value, unit, recorded_at, local_date, note, target, target_effective_on, percentage, target_imported")
+    .eq("owner_id", ownerId).eq("goal_id", goalId).order("local_date", { ascending: false })
+    .order("recorded_at", { ascending: false }).order("id", { ascending: false })
     .range(offset, offset + progressHistoryPageSize).overrideTypes<ProgressEntry[], { merge: false }>();
 }
 

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { isUuid } from "@/lib/ids";
 import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
+import { readActivityDetails } from "../log/activity-details";
 import { getGoal, goalItemTable } from "./data";
 import { parseGoalDecimal } from "./goal-values";
 import { isCalendarDate, isGoalItemKind, isGoalProgressMethod, isGoalStatusAction, isHorizon, isNumericGoalMethod, isRecordedGoalMethod } from "./model";
@@ -201,11 +202,19 @@ export async function recordGoalProgress(formData: FormData) {
   const requestId = formData.get("request_id");
   const value = parseGoalDecimal(formData.get("value"));
   const unit = field(formData, "progress_unit") || null;
+  const details = readActivityDetails(formData);
+  function feedbackUrl(status: string, retry?: string) {
+    const query = new URLSearchParams({ status });
+    if (details.date) query.set("date", details.date);
+    if (retry) query.set("retry", retry);
+    return `${logPath}?${query}`;
+  }
 
+  if (details.error) redirect(feedbackUrl(details.error));
   if (!isRecordedGoalMethod(method) || !isUuid(requestId) || value === null ||
     (method === "accumulation" && Number(value) <= 0) ||
     (method === "manual" && (Number(value) < 0 || Number(value) > 100))) {
-    redirect(`${logPath}?status=invalid`);
+    redirect(feedbackUrl("invalid"));
   }
 
   const { data: result, error } = await supabase.rpc("record_goal_progress", {
@@ -214,13 +223,15 @@ export async function recordGoalProgress(formData: FormData) {
     p_method: method,
     p_unit: unit,
     p_value: value,
+    p_local_date: details.date,
+    p_note: details.note,
   });
 
   if (result === "missing") redirect("/app/goals");
   if (result === "changed") redirect(`${path}?status=progress-changed`);
-  if (result === "conflict") redirect(`${logPath}?status=conflict`);
-  if (error?.code === "23514") redirect(`${logPath}?status=invalid`);
-  if (error || result !== "saved") redirect(`${logPath}?status=failed&retry=${requestId}`);
+  if (error?.code === "23514") redirect(feedbackUrl("invalid"));
+  if (error || typeof result !== "string") redirect(feedbackUrl("failed", requestId));
+  if (result !== "saved") redirect(feedbackUrl(result));
 
   revalidatePath(path);
   revalidatePath(logPath);

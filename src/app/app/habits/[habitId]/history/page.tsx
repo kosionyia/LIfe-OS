@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { formatDate, formatLagosTime, isCalendarDate, shiftCalendarDate } from "@/lib/calendar-date";
+import { formatDate, formatLagosTime, isCalendarDate, lagosDate, shiftCalendarDate } from "@/lib/calendar-date";
 import { isUuid } from "@/lib/ids";
 import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
-import { habitDayStatuses, habitHistoryPageSize, listHabitDays } from "../../history";
+import { habitDayStatuses, habitHistoryPageSize, listCheckoffNotes, listHabitDays } from "../../history";
 import { getTodayHabitProgress } from "../../progress";
 import { formatQuantity } from "../../quantity";
 import { formatHabitSchedule } from "../../schedule";
@@ -32,6 +32,10 @@ export default async function HabitHistoryPage({ params, searchParams }: PagePro
 
   const path = `/app/habits/${habitId}/history`;
   const days = history.data?.slice(0, habitHistoryPageSize) ?? [];
+  const checkoffs = habit?.tracking_type === "checkbox" && days.length
+    ? await listCheckoffNotes(supabase, ownerId, habitId, days.map((day) => day.local_date))
+    : null;
+  const notes = new Map(checkoffs?.data?.map(({ local_date, note }) => [local_date, note]));
   const olderDate = history.data?.[habitHistoryPageSize]?.local_date;
   const newestDate = days[0]?.local_date;
   const newerDate = newestDate ? shiftCalendarDate(newestDate, habitHistoryPageSize) : null;
@@ -46,6 +50,7 @@ export default async function HabitHistoryPage({ params, searchParams }: PagePro
         <p className="text-sm text-neutral-600 dark:text-neutral-400">Dates and times in Lagos</p>
       </header>
 
+      {checkoffs?.error && <p role="alert" className="text-sm">Couldn’t load check-off notes. Refresh to try again.</p>}
       {error || !habit || history.error ? (
         <p role="alert">Couldn’t load habit history. Refresh to try again.</p>
       ) : days.length > 0 ? (
@@ -69,9 +74,12 @@ export default async function HabitHistoryPage({ params, searchParams }: PagePro
                     : `Target ${formatQuantity(day.daily_target)} ${habit.unit}`}
                 </p>
               )}
-              {day.checked_at && (
+              {day.checked_at && (day.local_date === lagosDate(new Date(day.checked_at)) ? (
                 <p className="text-sm">Checked off at <time dateTime={day.checked_at}>{formatLagosTime(day.checked_at)}</time></p>
-              )}
+              ) : (
+                <p className="text-sm">Check-off saved <time dateTime={day.checked_at}>{formatDate(lagosDate(new Date(day.checked_at)))}</time></p>
+              ))}
+              {notes.has(day.local_date) && <p className="whitespace-pre-wrap wrap-break-word text-sm">{notes.get(day.local_date)}</p>}
               {day.day_status === "unscheduled" && day.day_exception === "rest" && (
                 <p className="text-sm">Rest had been planned.</p>
               )}
