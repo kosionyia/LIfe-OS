@@ -46,6 +46,7 @@ export async function logHabit(formData: FormData) {
   revalidatePath("/app");
   revalidatePath("/app/habits");
   revalidatePath("/app/log");
+  revalidatePath("/app/history");
   const historyPath = `/app/habits/${habitId}/history`;
   revalidatePath(historyPath);
   if (details.date) revalidatePath(`${historyPath}/${details.date}`);

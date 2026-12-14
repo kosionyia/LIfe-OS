@@ -41,6 +41,9 @@ export default async function TodayPage({ searchParams }: PageProps<"/app">) {
         >
           Quick log
         </Link>
+        <Link className="rounded-md border border-neutral-300 px-4 py-2.5 text-sm font-medium dark:border-neutral-700" href="/app/history">
+          Activity history
+        </Link>
         <Link className="rounded-md border border-neutral-300 px-4 py-2.5 text-sm font-medium dark:border-neutral-700" href="/app/goals">
           Manage goals
         </Link>

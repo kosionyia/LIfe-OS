@@ -32,7 +32,10 @@ export default async function QuickLogPage({ searchParams }: PageProps<"/app/log
   return (
     <main className="mx-auto w-full max-w-2xl space-y-8 px-6 py-12">
       <header className="space-y-2">
-        <Link className={`${detailClass} underline underline-offset-4`} href="/app">Back to Today</Link>
+        <nav aria-label="Activity navigation" className={`${detailClass} flex flex-wrap gap-4`}>
+          <Link className="underline underline-offset-4" href="/app">Back to Today</Link>
+          <Link className="underline underline-offset-4" href="/app/history">Activity history</Link>
+        </nav>
         <h1 className="text-3xl font-semibold tracking-tight">Quick log</h1>
         {entry === "saved" && <p role="status" className="text-sm">Entry saved.</p>}
       </header>

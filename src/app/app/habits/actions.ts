@@ -84,6 +84,7 @@ export async function setTodayHabitCompletion(formData: FormData) {
   if (error) redirect(`${returnPath}?checkoff=failed`);
   revalidatePath("/app");
   revalidatePath("/app/habits");
+  revalidatePath("/app/history");
   redirect(`${returnPath}?checkoff=${completed === "true" ? "done" : "undone"}`);
 }
 
