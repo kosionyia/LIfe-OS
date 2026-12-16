@@ -240,6 +240,7 @@ export async function recordGoalProgress(formData: FormData) {
   revalidatePath(path);
   revalidatePath(logPath);
   revalidatePath("/app/history");
+  revalidatePath("/app/progress");
   redirect(`${path}?status=progress-saved`);
 }
 

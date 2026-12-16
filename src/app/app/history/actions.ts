@@ -52,10 +52,10 @@ export async function changeActivityEntry(formData: FormData) {
 
   revalidatePath("/app/history");
   revalidatePath("/app");
+  revalidatePath("/app/progress");
   if (kind === "goal_progress") {
     revalidatePath("/app/goals/[goalId]", "page");
   } else {
-    revalidatePath("/app/progress");
     revalidatePath("/app/log");
     revalidatePath("/app/habits");
     revalidatePath("/app/habits/[habitId]/history", "page");

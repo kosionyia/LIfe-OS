@@ -14,6 +14,12 @@ export type HabitConsistencySummary = {
   longest_streak: number;
   recent_days: HabitConsistencyDay[];
 };
+export type WeeklyActivityDay = {
+  local_date: string;
+  week_start: string;
+  habit_entries: number;
+  goal_entries: number;
+};
 
 const pageSize = 500;
 
@@ -38,4 +44,9 @@ export async function listCategoryGoals(supabase: SupabaseClient, ownerId: strin
 export async function listHabitConsistency(supabase: SupabaseClient): Promise<HabitConsistencySummary[] | null> {
   const { data, error } = await supabase.rpc("list_habit_consistency");
   return error || !Array.isArray(data) ? null : data as HabitConsistencySummary[];
+}
+
+export async function listWeeklyActivity(supabase: SupabaseClient): Promise<WeeklyActivityDay[] | null> {
+  const { data, error } = await supabase.rpc("list_weekly_activity");
+  return error || !Array.isArray(data) || data.length === 0 ? null : data as WeeklyActivityDay[];
 }

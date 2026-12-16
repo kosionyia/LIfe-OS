@@ -3,9 +3,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
 import { linkClass } from "../goals/styles";
-import { listCategoryGoals, listHabitConsistency } from "./data";
+import { listCategoryGoals, listHabitConsistency, listWeeklyActivity } from "./data";
 import { GoalsByCategory } from "./goals-by-category";
 import { HabitConsistency } from "./habit-consistency";
+import { WeeklyActivity } from "./weekly-activity";
 
 export const metadata: Metadata = { title: "Progress | Kaira OS" };
 export const dynamic = "force-dynamic";
@@ -15,9 +16,10 @@ export default async function ProgressPage() {
   const ownerId = await getOwnerId(supabase);
   if (!supabase || !ownerId) redirect("/login");
 
-  const [goals, habits] = await Promise.all([
+  const [goals, habits, activity] = await Promise.all([
     listCategoryGoals(supabase, ownerId),
     listHabitConsistency(supabase),
+    listWeeklyActivity(supabase),
   ]);
 
   return (
@@ -28,6 +30,7 @@ export default async function ProgressPage() {
       </header>
       <GoalsByCategory goals={goals} />
       <HabitConsistency habits={habits} />
+      <WeeklyActivity days={activity} />
     </main>
   );
 }
