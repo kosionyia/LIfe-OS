@@ -41,7 +41,7 @@ export { formatDate, isCalendarDate } from "@/lib/calendar-date";
 
 export const goalStatusLabels = { active: "Active", completed: "Completed", archived: "Archived" } as const;
 
-export function getGoalStatus(goal: { completed_at: string | null; archived_at: string | null }) {
+export function getGoalStatus(goal: { completed_at: string | null; archived_at: string | null }): keyof typeof goalStatusLabels {
   if (goal.archived_at) return "archived";
   return goal.completed_at ? "completed" : "active";
 }

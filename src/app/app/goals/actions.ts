@@ -96,6 +96,7 @@ export async function createGoal(formData: FormData) {
   if (error) redirect(`/app/goals?status=failed&retry=${requestId}`);
 
   revalidatePath("/app/goals");
+  revalidatePath("/app/progress");
   if (values.parent_goal_id) revalidatePath(`/app/goals/${values.parent_goal_id}`);
   redirect("/app/goals?status=saved");
 }
@@ -152,6 +153,7 @@ export async function editGoal(formData: FormData) {
   revalidatePath("/app/goals/[goalId]", "page");
   revalidatePath(path);
   revalidatePath("/app");
+  revalidatePath("/app/progress");
   redirect(`/app/goals/${goalId}?status=goal-updated`);
 }
 
@@ -265,6 +267,7 @@ export async function setGoalStatus(formData: FormData) {
   revalidatePath(path);
   revalidatePath(`${path}/edit`);
   revalidatePath("/app");
+  revalidatePath("/app/progress");
   redirect(`${path}?goalAction=${action}`);
 }
 
