@@ -28,7 +28,7 @@ export function HabitDayExceptionButton({
       {fromRestPage && <input name="from" type="hidden" value="rest" />}
       <button
         type="submit"
-        className="rounded-md border border-neutral-300 px-4 py-2 text-sm font-medium dark:border-neutral-700"
+        className="min-h-11 rounded-md border border-neutral-300 px-4 py-2 text-sm font-medium dark:border-neutral-700"
         aria-label={`${label} for ${description}`}
       >
         {label}

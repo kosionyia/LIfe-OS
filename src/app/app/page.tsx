@@ -6,10 +6,8 @@ import { lagosDate } from "@/lib/calendar-date";
 import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
 import { DueGoalItems } from "./due-goal-items";
 import { listDueGoalItems } from "./goals/data";
-import { HabitDayExceptionButton, HabitDayExceptionFeedback } from "./habits/habit-day-exception";
-import { CheckoffFeedback, HabitLogAction } from "./habits/habit-log-action";
 import { listHabitProgress } from "./habits/progress";
-import { formatQuantity } from "./habits/quantity";
+import { ScheduledHabits } from "./habits/scheduled-habits";
 
 export const metadata: Metadata = { title: "Today | Kaira OS" };
 export const dynamic = "force-dynamic";
@@ -60,49 +58,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/app">) {
         </Link>
       </nav>
       <DueGoalItems today={today} items={dueItems.items} loadFailed={Boolean(dueItems.error)} status={dueItem} />
-      <section aria-labelledby="scheduled-habits-heading" className="mt-8 space-y-3">
-        <h2 id="scheduled-habits-heading" className="text-xl font-semibold">Scheduled habits</h2>
-        {entry === "saved" && <p role="status" className="text-sm">Entry saved.</p>}
-        <CheckoffFeedback checkoff={checkoff} />
-        <HabitDayExceptionFeedback status={habitDay} />
-        {habits.error ? (
-          <p role="alert" className="text-sm">Couldn’t load habits. Refresh to try again.</p>
-        ) : habits.data.length > 0 ? (
-          <ul className="divide-y divide-neutral-200 rounded-xl border border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800">
-            {habits.data.map((habit) => (
-              <li className="flex flex-wrap items-center justify-between gap-4 px-4 py-3" key={habit.id}>
-                <div className="min-w-0 space-y-1 wrap-break-word">
-                  <p className="font-medium">{habit.name}</p>
-                  <p className="text-sm text-neutral-600 dark:text-neutral-400">{habit.category_name}</p>
-                  {habit.tracking_type === "numeric" && (
-                    <p className="text-sm tabular-nums">
-                      {formatQuantity(habit.actual_quantity)} / {formatQuantity(habit.daily_target)} {habit.unit}
-                    </p>
-                  )}
-                  {habit.day_exception === "skipped" && <p className="text-sm font-medium">Skipped today</p>}
-                  {habit.day_exception === "rest" && <p className="text-sm font-medium">Planned rest</p>}
-                  {!habit.day_exception && habit.target_met && (
-                    <p className="text-sm font-medium text-teal-800 dark:text-teal-300">Completed today</p>
-                  )}
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  {!habit.day_exception && <HabitLogAction habit={habit} />}
-                  {(habit.day_exception || !habit.target_met) && (
-                    <HabitDayExceptionButton
-                      habitId={habit.id}
-                      date={habit.local_date}
-                      action={habit.day_exception === "rest" ? "cancel-rest" : habit.day_exception === "skipped" ? "undo-skip" : "skip"}
-                      description={habit.name}
-                    />
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-sm text-neutral-600 dark:text-neutral-400">No habits scheduled for today.</p>
-        )}
-      </section>
+      <ScheduledHabits habits={habits.data} entry={entry} checkoff={checkoff} habitDay={habitDay} />
     </main>
   );
 }
