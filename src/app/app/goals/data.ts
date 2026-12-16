@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { GoalItemKind, GoalProgressMethod, Horizon, RecordedGoalMethod } from "./model";
+import { isRecordedGoalMethod, type GoalItemKind, type GoalProgressMethod, type Horizon, type RecordedGoalMethod } from "./model";
 
 export type Goal = {
   id: string;
@@ -24,6 +24,7 @@ type GoalItem = { id: string; title: string; due_on: string | null; completed_at
 export type Task = GoalItem & { milestone_id: string | null };
 type DueItem = { id: string; goal_id: string; title: string; due_on: string; goal: { title: string } };
 export type DueGoalItem = DueItem & { kind: GoalItemKind };
+export type UpcomingGoalDeadline = DueGoalItem | { id: string; title: string; due_on: string; kind: "goal" };
 
 function goalsQuery(supabase: SupabaseClient, ownerId: string) {
   return supabase.from("goals")
@@ -48,33 +49,50 @@ export function goalItemTable(kind: GoalItemKind) {
   return kind === "milestone" ? "milestones" : "tasks";
 }
 
-function listDueItemsOfKind(supabase: SupabaseClient, ownerId: string, kind: GoalItemKind, through: string) {
+function listDueItemsOfKind(supabase: SupabaseClient, ownerId: string, kind: GoalItemKind, through: string, after?: string) {
   const table = goalItemTable(kind);
-  return supabase.from(table)
+  const query = supabase.from(table)
     .select(`id, goal_id, title, due_on, goal:goals!${table}_goal_owner_fkey!inner(title)`)
     .eq("owner_id", ownerId)
     .is("completed_at", null)
     .is("goal.completed_at", null)
     .is("goal.archived_at", null)
-    .lte("due_on", through)
+    .lte("due_on", through);
+  return (after ? query.gt("due_on", after) : query)
     .order("due_on").order("title").order("id")
     .overrideTypes<DueItem[], { merge: false }>();
 }
 
-export async function listDueGoalItems(supabase: SupabaseClient, ownerId: string, through: string) {
+function compareDeadlines(left: UpcomingGoalDeadline, right: UpcomingGoalDeadline) {
+  return left.due_on.localeCompare(right.due_on) || left.title.localeCompare(right.title) || left.id.localeCompare(right.id);
+}
+
+export async function listDueGoalItems(supabase: SupabaseClient, ownerId: string, through: string, after?: string) {
   const [tasks, milestones] = await Promise.all([
-    listDueItemsOfKind(supabase, ownerId, "task", through),
-    listDueItemsOfKind(supabase, ownerId, "milestone", through),
+    listDueItemsOfKind(supabase, ownerId, "task", through, after),
+    listDueItemsOfKind(supabase, ownerId, "milestone", through, after),
   ]);
 
   const items: DueGoalItem[] = [
     ...(tasks.data ?? []).map((item) => ({ ...item, kind: "task" as const })),
     ...(milestones.data ?? []).map((item) => ({ ...item, kind: "milestone" as const })),
   ];
-  items.sort((left, right) =>
-    left.due_on.localeCompare(right.due_on) || left.title.localeCompare(right.title) || left.id.localeCompare(right.id));
+  return { items: items.sort(compareDeadlines), error: tasks.error ?? milestones.error };
+}
 
-  return { items, error: tasks.error ?? milestones.error };
+export async function listUpcomingDeadlines(supabase: SupabaseClient, ownerId: string, today: string, through: string) {
+  const [due, goals] = await Promise.all([
+    listDueGoalItems(supabase, ownerId, through, today),
+    supabase.from("goals").select("id, title, ends_on")
+      .eq("owner_id", ownerId).is("completed_at", null).is("archived_at", null)
+      .gt("ends_on", today).lte("ends_on", through).order("ends_on").order("id")
+      .overrideTypes<{ id: string; title: string; ends_on: string }[], { merge: false }>(),
+  ]);
+  const deadlines: UpcomingGoalDeadline[] = [
+    ...due.items,
+    ...(goals.data ?? []).map(({ id, title, ends_on }) => ({ id, title, due_on: ends_on, kind: "goal" as const })),
+  ];
+  return { deadlines: deadlines.sort(compareDeadlines), error: due.error ?? goals.error };
 }
 
 export function listMilestones(supabase: SupabaseClient, ownerId: string, goalId: string) {
@@ -85,9 +103,12 @@ export function listMilestones(supabase: SupabaseClient, ownerId: string, goalId
 
 export type MilestoneTotals = { total: number; completed: number };
 
+function milestoneTotalsQuery(supabase: SupabaseClient, ownerId: string) {
+  return supabase.from("goal_milestone_totals").select("goal_id, total, completed").eq("owner_id", ownerId);
+}
+
 export function getMilestoneTotals(supabase: SupabaseClient, ownerId: string, goalId: string) {
-  return supabase.from("goal_milestone_totals").select("total, completed")
-    .eq("owner_id", ownerId).eq("goal_id", goalId).maybeSingle()
+  return milestoneTotalsQuery(supabase, ownerId).eq("goal_id", goalId).maybeSingle()
     .overrideTypes<MilestoneTotals, { merge: false }>();
 }
 
@@ -124,10 +145,49 @@ type GoalTargetVersion = {
 };
 export const progressHistoryPageSize = 20;
 
+function recordedProgressQuery(supabase: SupabaseClient, ownerId: string) {
+  return supabase.from("goal_recorded_progress")
+    .select("goal_id, actual, percentage, target_version_id, target, baseline, target_effective_on")
+    .eq("owner_id", ownerId);
+}
+
 export function getRecordedProgress(supabase: SupabaseClient, ownerId: string, goalId: string) {
-  return supabase.from("goal_recorded_progress").select("actual, percentage, target_version_id, target, baseline, target_effective_on")
-    .eq("owner_id", ownerId).eq("goal_id", goalId).maybeSingle()
+  return recordedProgressQuery(supabase, ownerId).eq("goal_id", goalId).maybeSingle()
     .overrideTypes<RecordedProgress, { merge: false }>();
+}
+
+export type ActiveGoalSummary = {
+  goal: Goal;
+  totals: MilestoneTotals | null;
+  recorded: RecordedProgress | null;
+  progressUnavailable: boolean;
+};
+
+export async function listActiveGoalSummaries(supabase: SupabaseClient, ownerId: string): Promise<ActiveGoalSummary[] | null> {
+  const { data: goals, error } = await goalsQuery(supabase, ownerId)
+    .is("completed_at", null).is("archived_at", null)
+    .order("ends_on", { nullsFirst: false }).order("title").order("id").limit(8)
+    .overrideTypes<Goal[], { merge: false }>();
+  if (error) return null;
+
+  const milestoneIds = goals.filter((goal) => goal.progress_method === "milestones").map((goal) => goal.id);
+  const recordedIds = goals.filter((goal) => isRecordedGoalMethod(goal.progress_method)).map((goal) => goal.id);
+  const [milestones, progress] = await Promise.all([
+    milestoneIds.length ? milestoneTotalsQuery(supabase, ownerId).in("goal_id", milestoneIds)
+      .overrideTypes<(MilestoneTotals & { goal_id: string })[], { merge: false }>() : null,
+    recordedIds.length ? recordedProgressQuery(supabase, ownerId).in("goal_id", recordedIds)
+      .overrideTypes<(RecordedProgress & { goal_id: string })[], { merge: false }>() : null,
+  ]);
+  const totalsByGoal = new Map(milestones?.data?.map((row) => [row.goal_id, row]));
+  const progressByGoal = new Map(progress?.data?.map((row) => [row.goal_id, row]));
+
+  return goals.map((goal) => ({
+    goal,
+    totals: totalsByGoal.get(goal.id) ?? null,
+    recorded: progressByGoal.get(goal.id) ?? null,
+    progressUnavailable: goal.progress_method === "milestones" ? Boolean(milestones?.error)
+      : isRecordedGoalMethod(goal.progress_method) && Boolean(progress?.error),
+  }));
 }
 
 export function listProgressHistory(supabase: SupabaseClient, ownerId: string, goalId: string, page: number) {
