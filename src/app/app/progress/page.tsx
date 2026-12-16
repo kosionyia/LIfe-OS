@@ -3,8 +3,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
 import { linkClass } from "../goals/styles";
-import { listCategoryGoals } from "./data";
+import { listCategoryGoals, listHabitConsistency } from "./data";
 import { GoalsByCategory } from "./goals-by-category";
+import { HabitConsistency } from "./habit-consistency";
 
 export const metadata: Metadata = { title: "Progress | Kaira OS" };
 export const dynamic = "force-dynamic";
@@ -14,7 +15,10 @@ export default async function ProgressPage() {
   const ownerId = await getOwnerId(supabase);
   if (!supabase || !ownerId) redirect("/login");
 
-  const goals = await listCategoryGoals(supabase, ownerId);
+  const [goals, habits] = await Promise.all([
+    listCategoryGoals(supabase, ownerId),
+    listHabitConsistency(supabase),
+  ]);
 
   return (
     <main className="mx-auto w-full max-w-3xl space-y-8 px-6 py-12">
@@ -23,6 +27,7 @@ export default async function ProgressPage() {
         <h1 className="text-4xl font-semibold tracking-tight">Progress</h1>
       </header>
       <GoalsByCategory goals={goals} />
+      <HabitConsistency habits={habits} />
     </main>
   );
 }

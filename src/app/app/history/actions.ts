@@ -55,6 +55,7 @@ export async function changeActivityEntry(formData: FormData) {
   if (kind === "goal_progress") {
     revalidatePath("/app/goals/[goalId]", "page");
   } else {
+    revalidatePath("/app/progress");
     revalidatePath("/app/log");
     revalidatePath("/app/habits");
     revalidatePath("/app/habits/[habitId]/history", "page");

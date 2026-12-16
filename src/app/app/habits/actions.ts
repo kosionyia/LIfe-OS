@@ -57,6 +57,7 @@ export async function createHabit(formData: FormData) {
 
   revalidatePath("/app/habits");
   revalidatePath("/app");
+  revalidatePath("/app/progress");
   redirect("/app/habits?status=saved");
 }
 
@@ -85,6 +86,7 @@ export async function setTodayHabitCompletion(formData: FormData) {
   revalidatePath("/app");
   revalidatePath("/app/habits");
   revalidatePath("/app/history");
+  revalidatePath("/app/progress");
   redirect(`${returnPath}?checkoff=${completed === "true" ? "done" : "undone"}`);
 }
 
@@ -119,6 +121,7 @@ export async function changeHabitDayException(formData: FormData) {
   revalidatePath("/app");
   revalidatePath("/app/habits");
   revalidatePath(restPath);
+  revalidatePath("/app/progress");
   redirect(`${returnPath}?habitDay=${action}`);
 }
 
@@ -148,6 +151,9 @@ export async function reviseHabitSettings(formData: FormData) {
   });
 
   if (error || typeof data !== "string") redirect(`${path}?status=failed`);
-  if (data === "saved") revalidatePath(path);
+  if (data === "saved") {
+    revalidatePath(path);
+    revalidatePath("/app/progress");
+  }
   redirect(`${path}?status=${data}`);
 }
