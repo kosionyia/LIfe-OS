@@ -151,6 +151,7 @@ export async function editGoal(formData: FormData) {
   revalidatePath("/app/goals", "page");
   revalidatePath("/app/goals/[goalId]", "page");
   revalidatePath(path);
+  revalidatePath("/app");
   redirect(`/app/goals/${goalId}?status=goal-updated`);
 }
 
@@ -263,6 +264,7 @@ export async function setGoalStatus(formData: FormData) {
   revalidatePath("/app/goals", "page");
   revalidatePath(path);
   revalidatePath(`${path}/edit`);
+  revalidatePath("/app");
   redirect(`${path}?goalAction=${action}`);
 }
 
@@ -297,6 +299,7 @@ export async function createGoalItem(formData: FormData) {
   if (error) redirect(`${path}?status=${kind}-failed&retry=${requestId}`);
 
   revalidatePath(path);
+  revalidatePath("/app");
   redirect(`${path}?status=${kind}-saved`);
 }
 
@@ -306,17 +309,24 @@ export async function setGoalItemCompletion(formData: FormData) {
   const itemId = field(formData, "item_id");
   const kind = field(formData, "kind");
   const completed = field(formData, "completed");
-  if (!isUuid(goalId) || !isUuid(itemId) || !isGoalItemKind(kind)) redirect("/app/goals");
+  const fromToday = formData.get("from") === "today";
+  if (!isUuid(goalId) || !isUuid(itemId) || !isGoalItemKind(kind)) {
+    redirect(fromToday ? "/app?dueItem=failed#due-items" : "/app/goals");
+  }
 
   const path = `/app/goals/${goalId}`;
-  if (completed !== "true" && completed !== "false") redirect(`${path}?status=completion-failed`);
+  const failurePath = fromToday ? "/app?dueItem=failed#due-items" : `${path}?status=completion-failed`;
+  if ((completed !== "true" && completed !== "false") || (fromToday && completed === "false")) redirect(failurePath);
 
   const update = supabase.from(goalItemTable(kind))
     .update({ completed_at: completed === "true" ? new Date().toISOString() : null })
     .eq("owner_id", ownerId).eq("goal_id", goalId).eq("id", itemId);
-  const { error } = await (completed === "true" ? update.is("completed_at", null) : update.not("completed_at", "is", null));
-  if (error) redirect(`${path}?status=completion-failed`);
+  const { data, error } = await (completed === "true" ? update.is("completed_at", null) : update.not("completed_at", "is", null))
+    .select("id").maybeSingle();
+  if (error) redirect(failurePath);
 
   revalidatePath(path);
+  revalidatePath("/app");
+  if (fromToday) redirect(data ? "/app?dueItem=done#due-items" : "/app?dueItem=unavailable#due-items");
   redirect(path);
 }

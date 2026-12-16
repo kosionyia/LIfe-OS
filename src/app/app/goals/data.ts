@@ -22,6 +22,8 @@ export type Goal = {
 
 type GoalItem = { id: string; title: string; due_on: string | null; completed_at: string | null };
 export type Task = GoalItem & { milestone_id: string | null };
+type DueItem = { id: string; goal_id: string; title: string; due_on: string; goal: { title: string } };
+export type DueGoalItem = DueItem & { kind: GoalItemKind };
 
 function goalsQuery(supabase: SupabaseClient, ownerId: string) {
   return supabase.from("goals")
@@ -44,6 +46,35 @@ export function listChildGoals(supabase: SupabaseClient, ownerId: string, parent
 
 export function goalItemTable(kind: GoalItemKind) {
   return kind === "milestone" ? "milestones" : "tasks";
+}
+
+function listDueItemsOfKind(supabase: SupabaseClient, ownerId: string, kind: GoalItemKind, through: string) {
+  const table = goalItemTable(kind);
+  return supabase.from(table)
+    .select(`id, goal_id, title, due_on, goal:goals!${table}_goal_owner_fkey!inner(title)`)
+    .eq("owner_id", ownerId)
+    .is("completed_at", null)
+    .is("goal.completed_at", null)
+    .is("goal.archived_at", null)
+    .lte("due_on", through)
+    .order("due_on").order("title").order("id")
+    .overrideTypes<DueItem[], { merge: false }>();
+}
+
+export async function listDueGoalItems(supabase: SupabaseClient, ownerId: string, through: string) {
+  const [tasks, milestones] = await Promise.all([
+    listDueItemsOfKind(supabase, ownerId, "task", through),
+    listDueItemsOfKind(supabase, ownerId, "milestone", through),
+  ]);
+
+  const items: DueGoalItem[] = [
+    ...(tasks.data ?? []).map((item) => ({ ...item, kind: "task" as const })),
+    ...(milestones.data ?? []).map((item) => ({ ...item, kind: "milestone" as const })),
+  ];
+  items.sort((left, right) =>
+    left.due_on.localeCompare(right.due_on) || left.title.localeCompare(right.title) || left.id.localeCompare(right.id));
+
+  return { items, error: tasks.error ?? milestones.error };
 }
 
 export function listMilestones(supabase: SupabaseClient, ownerId: string, goalId: string) {

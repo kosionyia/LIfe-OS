@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { signOut } from "@/app/auth-actions";
+import { lagosDate } from "@/lib/calendar-date";
 import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
+import { DueGoalItems } from "./due-goal-items";
+import { listDueGoalItems } from "./goals/data";
 import { HabitDayExceptionButton, HabitDayExceptionFeedback } from "./habits/habit-day-exception";
 import { CheckoffFeedback, HabitLogAction } from "./habits/habit-log-action";
 import { listHabitProgress } from "./habits/progress";
@@ -16,9 +19,11 @@ export default async function TodayPage({ searchParams }: PageProps<"/app">) {
   const ownerId = await getOwnerId(supabase);
   if (!supabase || !ownerId) redirect("/login");
 
-  const [{ error, entry, checkoff, habitDay }, habits] = await Promise.all([
+  const today = lagosDate();
+  const [{ error, entry, checkoff, habitDay, dueItem }, habits, dueItems] = await Promise.all([
     searchParams,
     listHabitProgress(supabase, ownerId, { scheduledOnly: true }),
+    listDueGoalItems(supabase, ownerId, today),
   ]);
 
   return (
@@ -54,6 +59,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/app">) {
           Manage categories
         </Link>
       </nav>
+      <DueGoalItems today={today} items={dueItems.items} loadFailed={Boolean(dueItems.error)} status={dueItem} />
       <section aria-labelledby="scheduled-habits-heading" className="mt-8 space-y-3">
         <h2 id="scheduled-habits-heading" className="text-xl font-semibold">Scheduled habits</h2>
         {entry === "saved" && <p role="status" className="text-sm">Entry saved.</p>}

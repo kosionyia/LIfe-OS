@@ -1,4 +1,5 @@
-import { createGoalItem, setGoalItemCompletion } from "../actions";
+import { createGoalItem } from "../actions";
+import { GoalItemCompletion } from "../goal-item-completion";
 import { type GoalItemKind, formatDate } from "../model";
 import { inputClass, panelClass, saveClass } from "../styles";
 
@@ -57,15 +58,7 @@ export function GoalItems({ kind, goalId, requestId, items, milestones }: {
                   {milestoneTitle && <p className="text-sm">Milestone {milestoneTitle}</p>}
                   {item.completed_at && <p className="text-sm font-medium text-teal-800 dark:text-teal-300">Completed</p>}
                 </div>
-                <form action={setGoalItemCompletion}>
-                  <input type="hidden" name="goal_id" value={goalId} />
-                  <input type="hidden" name="item_id" value={item.id} />
-                  <input type="hidden" name="kind" value={kind} />
-                  <input type="hidden" name="completed" value={item.completed_at ? "false" : "true"} />
-                  <button className="rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700" type="submit" aria-label={item.completed_at ? `Reopen ${item.title}` : `Mark ${item.title} done`}>
-                    {item.completed_at ? "Reopen" : "Mark done"}
-                  </button>
-                </form>
+                <GoalItemCompletion goalId={goalId} itemId={item.id} title={item.title} kind={kind} completed={Boolean(item.completed_at)} />
               </li>
             );
           })}
