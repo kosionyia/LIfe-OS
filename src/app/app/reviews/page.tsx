@@ -66,7 +66,7 @@ export default async function ReviewsPage({ searchParams }: PageProps<"/app/revi
       <section aria-labelledby="review-preview-heading" className="space-y-4">
         <h2 id="review-preview-heading" className="text-xl font-semibold">{reviewPeriodLabels[period]} review</h2>
         {invalidDate ? (
-          <p role="alert" className="text-sm">Choose a valid date on or before today in Lagos.</p>
+          <p role="alert" className="text-sm">Choose a valid date on or before today.</p>
         ) : preview === null ? (
           <p role="alert" className="text-sm">Couldn’t load the review period. Refresh to try again.</p>
         ) : (
