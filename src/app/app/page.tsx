@@ -35,7 +35,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/app">) {
         <h1 className="text-4xl font-semibold tracking-tight">Today</h1>
         <form action={signOut}>
           <button className="rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700" type="submit">
-            Sign out
+            Log out
           </button>
         </form>
       </header>
