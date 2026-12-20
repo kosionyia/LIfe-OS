@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { formatDate, formatLagosTime, isCalendarDate, lagosDate } from "@/lib/calendar-date";
 import { isUuid } from "@/lib/ids";
-import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
+import { requireOwner } from "@/lib/supabase/server";
 import { habitEntryPageSize, listHabitEntries } from "../../../history";
 import { getTodayHabitProgress } from "../../../progress";
 import { formatQuantity } from "../../../quantity";
@@ -14,9 +14,7 @@ export const dynamic = "force-dynamic";
 const linkClass = "text-sm text-neutral-600 underline underline-offset-4 dark:text-neutral-400";
 
 export default async function HabitEntriesPage({ params, searchParams }: PageProps<"/app/habits/[habitId]/history/[date]">) {
-  const supabase = await createSupabaseServerClient();
-  const ownerId = await getOwnerId(supabase);
-  if (!supabase || !ownerId) redirect("/login");
+  const { supabase, ownerId } = await requireOwner();
 
   const { habitId, date } = await params;
   if (!isUuid(habitId) || !isCalendarDate(date)) notFound();

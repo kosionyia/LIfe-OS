@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { isCalendarDate, lagosDate } from "@/lib/calendar-date";
 import { isUuid } from "@/lib/ids";
-import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
+import { requireOwner } from "@/lib/supabase/server";
 import { activityDateFeedback } from "../../../log/activity-details";
 import { ActivityFields } from "../../../log/activity-fields";
 import { recordGoalProgress } from "../../actions";
@@ -25,9 +25,7 @@ const feedback = new Map([
 ]);
 
 export default async function LogGoalPage({ params, searchParams }: PageProps<"/app/goals/[goalId]/log">) {
-  const supabase = await createSupabaseServerClient();
-  const ownerId = await getOwnerId(supabase);
-  if (!supabase || !ownerId) redirect("/login");
+  const { supabase, ownerId } = await requireOwner();
 
   const { goalId } = await params;
   if (!isUuid(goalId)) notFound();

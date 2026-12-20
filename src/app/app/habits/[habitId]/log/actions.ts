@@ -3,14 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { isUuid } from "@/lib/ids";
-import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
+import { requireOwner } from "@/lib/supabase/server";
 import { readActivityDetails } from "../../../log/activity-details";
 import { parsePositiveQuantity } from "../../quantity";
 
 export async function logHabit(formData: FormData) {
-  const supabase = await createSupabaseServerClient();
-  const ownerId = await getOwnerId(supabase);
-  if (!supabase || !ownerId) redirect("/login");
+  const { supabase } = await requireOwner();
 
   const habitId = formData.get("habit_id");
   if (!isUuid(habitId)) redirect("/app");

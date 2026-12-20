@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { formatDate, formatLagosTime, lagosDate } from "@/lib/calendar-date";
-import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
+import { requireOwner } from "@/lib/supabase/server";
 import { goalProgressMethods } from "../goals/model";
 import { activityEditorHref, formatActivityAmount } from "./activity-entry";
 import { activityPageSize, listActivityFilterOptions, listActivityHistory, type ActivityEntry } from "./data";
@@ -55,9 +54,7 @@ function ActivityRow({ entry, back }: { entry: ActivityEntry; back: string }) {
 }
 
 export default async function ActivityHistoryPage({ searchParams }: PageProps<"/app/history">) {
-  const supabase = await createSupabaseServerClient();
-  const ownerId = await getOwnerId(supabase);
-  if (!supabase || !ownerId) redirect("/login");
+  const { supabase, ownerId } = await requireOwner();
 
   const params = await searchParams;
   const { filters, error: filterError } = readActivityFilters(params);

@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { isCalendarDate, lagosDate } from "@/lib/calendar-date";
-import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
+import { requireOwner } from "@/lib/supabase/server";
 import { inputClass, linkClass, panelClass, saveClass } from "../goals/styles";
 import { listSavedReviews, previewReview, reviewsPageSize } from "./data";
 import { isReviewPeriod, reviewPeriodLabels, type ReviewPeriod } from "./model";
@@ -17,9 +16,7 @@ function reviewListHref(period: ReviewPeriod, date: string, page: number) {
 }
 
 export default async function ReviewsPage({ searchParams }: PageProps<"/app/reviews">) {
-  const supabase = await createSupabaseServerClient();
-  const ownerId = await getOwnerId(supabase);
-  if (!supabase || !ownerId) redirect("/login");
+  const { supabase, ownerId } = await requireOwner();
 
   const params = await searchParams;
   const period = isReviewPeriod(params.period) ? params.period : "weekly";

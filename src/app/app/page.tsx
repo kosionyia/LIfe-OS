@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { signOut } from "@/app/auth-actions";
 import { lagosDate, shiftCalendarDate } from "@/lib/calendar-date";
-import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
+import { requireOwner } from "@/lib/supabase/server";
 import { ActiveGoals } from "./active-goals";
 import { DueGoalItems } from "./due-goal-items";
 import { listActiveGoalSummaries, listDueGoalItems, listUpcomingDeadlines } from "./goals/data";
@@ -16,9 +15,7 @@ export const dynamic = "force-dynamic";
 const upcomingDays = 7;
 
 export default async function TodayPage({ searchParams }: PageProps<"/app">) {
-  const supabase = await createSupabaseServerClient();
-  const ownerId = await getOwnerId(supabase);
-  if (!supabase || !ownerId) redirect("/login");
+  const { supabase, ownerId } = await requireOwner();
 
   const today = lagosDate();
   const [{ error, entry, checkoff, habitDay, dueItem }, habits, dueItems, upcoming, activeGoals] = await Promise.all([

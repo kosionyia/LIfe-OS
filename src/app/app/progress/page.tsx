@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
+import { requireOwner } from "@/lib/supabase/server";
 import { linkClass } from "../goals/styles";
 import { listCategoryGoals, listHabitConsistency, listWeeklyActivity } from "./data";
 import { GoalsByCategory } from "./goals-by-category";
@@ -12,9 +11,7 @@ export const metadata: Metadata = { title: "Progress | Kaira OS" };
 export const dynamic = "force-dynamic";
 
 export default async function ProgressPage() {
-  const supabase = await createSupabaseServerClient();
-  const ownerId = await getOwnerId(supabase);
-  if (!supabase || !ownerId) redirect("/login");
+  const { supabase, ownerId } = await requireOwner();
 
   const [goals, habits, activity] = await Promise.all([
     listCategoryGoals(supabase, ownerId),

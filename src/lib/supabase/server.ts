@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { getSupabaseConfig } from "./config";
 
 export async function createSupabaseServerClient() {
@@ -40,4 +41,11 @@ export async function getOwnerId(supabase: SupabaseClient | null) {
     .maybeSingle();
 
   return profileError || profile?.id !== userId ? null : userId;
+}
+
+export async function requireOwner() {
+  const supabase = await createSupabaseServerClient();
+  const ownerId = await getOwnerId(supabase);
+  if (!supabase || !ownerId) redirect("/login");
+  return { supabase, ownerId };
 }

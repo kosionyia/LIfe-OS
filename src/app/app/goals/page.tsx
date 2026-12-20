@@ -1,9 +1,8 @@
 import { randomUUID } from "node:crypto";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { isUuid } from "@/lib/ids";
-import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
+import { requireOwner } from "@/lib/supabase/server";
 import { createGoal } from "./actions";
 import { listGoals } from "./data";
 import { GoalFields } from "./goal-fields";
@@ -24,9 +23,7 @@ const feedback = new Map([
 ]);
 
 export default async function GoalsPage({ searchParams }: PageProps<"/app/goals">) {
-  const supabase = await createSupabaseServerClient();
-  const ownerId = await getOwnerId(supabase);
-  if (!supabase || !ownerId) redirect("/login");
+  const { supabase, ownerId } = await requireOwner();
 
   const { status, retry, view } = await searchParams;
   const currentView = view === "completed" || view === "archived" ? view : "active";

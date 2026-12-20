@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { isCalendarDate } from "@/lib/calendar-date";
 import { isUuid } from "@/lib/ids";
-import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
+import { requireOwner } from "@/lib/supabase/server";
 import { activityDateFeedback } from "../../../log/activity-details";
 import { ActivityFields } from "../../../log/activity-fields";
 import { getHabitStartDate, getTodayHabitProgress } from "../../progress";
@@ -24,9 +24,7 @@ const feedback = new Map([
 const inputClass = "mt-1 block w-full rounded-md border border-neutral-300 bg-transparent px-3 py-2 dark:border-neutral-700";
 
 export default async function LogHabitPage({ params, searchParams }: PageProps<"/app/habits/[habitId]/log">) {
-  const supabase = await createSupabaseServerClient();
-  const ownerId = await getOwnerId(supabase);
-  if (!supabase || !ownerId) redirect("/login");
+  const { supabase, ownerId } = await requireOwner();
 
   const { habitId } = await params;
   if (!isUuid(habitId)) notFound();

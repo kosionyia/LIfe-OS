@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { formatDate, formatLagosTime, lagosDate } from "@/lib/calendar-date";
 import { isUuid } from "@/lib/ids";
-import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
+import { requireOwner } from "@/lib/supabase/server";
 import { linkClass, panelClass } from "../../goals/styles";
 import { getSavedReview } from "../data";
 import { reflectionFields, reviewPeriodLabels } from "../model";
@@ -13,9 +13,7 @@ export const metadata: Metadata = { title: "Saved review | Kaira OS" };
 export const dynamic = "force-dynamic";
 
 export default async function SavedReviewPage({ params }: PageProps<"/app/reviews/[reviewId]">) {
-  const supabase = await createSupabaseServerClient();
-  const ownerId = await getOwnerId(supabase);
-  if (!supabase || !ownerId) redirect("/login");
+  const { supabase, ownerId } = await requireOwner();
 
   const { reviewId } = await params;
   if (!isUuid(reviewId)) notFound();

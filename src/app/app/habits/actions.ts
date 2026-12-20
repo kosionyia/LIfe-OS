@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { isCalendarDate } from "@/lib/calendar-date";
 import { isUuid } from "@/lib/ids";
-import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
+import { requireOwner } from "@/lib/supabase/server";
 import { parsePositiveQuantity } from "./quantity";
 import { parseHabitWeekdays } from "./schedule";
 
@@ -14,9 +14,7 @@ function readText(formData: FormData, field: string) {
 }
 
 export async function createHabit(formData: FormData) {
-  const supabase = await createSupabaseServerClient();
-  const ownerId = await getOwnerId(supabase);
-  if (!supabase || !ownerId) redirect("/login");
+  const { supabase, ownerId } = await requireOwner();
 
   const name = readText(formData, "name");
   const categoryId = readText(formData, "category_id");
@@ -62,9 +60,7 @@ export async function createHabit(formData: FormData) {
 }
 
 export async function setTodayHabitCompletion(formData: FormData) {
-  const supabase = await createSupabaseServerClient();
-  const ownerId = await getOwnerId(supabase);
-  if (!supabase || !ownerId) redirect("/login");
+  const { supabase } = await requireOwner();
 
   const habitId = formData.get("habit_id");
   const localDate = readText(formData, "local_date");
@@ -91,9 +87,7 @@ export async function setTodayHabitCompletion(formData: FormData) {
 }
 
 export async function changeHabitDayException(formData: FormData) {
-  const supabase = await createSupabaseServerClient();
-  const ownerId = await getOwnerId(supabase);
-  if (!supabase || !ownerId) redirect("/login");
+  const { supabase } = await requireOwner();
 
   const habitId = formData.get("habit_id");
   if (!isUuid(habitId)) redirect("/app");
@@ -126,9 +120,7 @@ export async function changeHabitDayException(formData: FormData) {
 }
 
 export async function reviseHabitSettings(formData: FormData) {
-  const supabase = await createSupabaseServerClient();
-  const ownerId = await getOwnerId(supabase);
-  if (!supabase || !ownerId) redirect("/login");
+  const { supabase } = await requireOwner();
 
   const habitId = formData.get("habit_id");
   if (!isUuid(habitId)) redirect("/app/habits");

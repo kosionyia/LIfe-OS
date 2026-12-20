@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { isUuid } from "@/lib/ids";
-import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
+import { requireOwner } from "@/lib/supabase/server";
 import { setGoalStatus } from "../actions";
 import { getAnyGoalTarget, getGoal, getMilestoneTotals, getRecordedProgress, listChildGoals, listMilestones, listProgressHistory, listTasks, progressHistoryPageSize } from "../data";
 import { type GoalStatusAction, formatDate, getGoalStatus, goalStatusActions, goalStatusLabels, horizons, isGoalStatusAction, isNumericGoalMethod, isRecordedGoalMethod } from "../model";
@@ -33,9 +33,7 @@ const feedback = new Map([
 ]);
 
 export default async function GoalPage({ params, searchParams }: PageProps<"/app/goals/[goalId]">) {
-  const supabase = await createSupabaseServerClient();
-  const ownerId = await getOwnerId(supabase);
-  if (!supabase || !ownerId) redirect("/login");
+  const { supabase, ownerId } = await requireOwner();
 
   const { goalId } = await params;
   if (!isUuid(goalId)) notFound();

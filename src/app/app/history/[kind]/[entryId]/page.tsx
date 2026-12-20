@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { formatDate, lagosDate } from "@/lib/calendar-date";
 import { isUuid } from "@/lib/ids";
-import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
+import { requireOwner } from "@/lib/supabase/server";
 import { quantityInputLimits } from "../../../habits/quantity";
 import { activityDateFeedback } from "../../../log/activity-details";
 import { ActivityFields } from "../../../log/activity-fields";
@@ -25,9 +25,7 @@ const feedback = new Map([
 ]);
 
 export default async function ActivityEntryPage({ params, searchParams }: PageProps<"/app/history/[kind]/[entryId]">) {
-  const supabase = await createSupabaseServerClient();
-  const ownerId = await getOwnerId(supabase);
-  if (!supabase || !ownerId) redirect("/login");
+  const { supabase, ownerId } = await requireOwner();
 
   const { kind, entryId } = await params;
   if (!isActivityKind(kind) || !isUuid(entryId)) notFound();

@@ -3,16 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { isUuid } from "@/lib/ids";
-import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
+import { requireOwner } from "@/lib/supabase/server";
 import { parseGoalDecimal } from "../goals/goal-values";
 import { parsePositiveQuantity } from "../habits/quantity";
 import { readActivityDetails } from "../log/activity-details";
 import { activityEditorHref, activityReturnPath, isActivityKind } from "./activity-entry";
 
 export async function changeActivityEntry(formData: FormData) {
-  const supabase = await createSupabaseServerClient();
-  const ownerId = await getOwnerId(supabase);
-  if (!supabase || !ownerId) redirect("/login");
+  const { supabase } = await requireOwner();
 
   const kind = formData.get("kind");
   const id = formData.get("entry_id");

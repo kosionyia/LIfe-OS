@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { createCategory } from "./actions";
-import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
+import { requireOwner } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Categories | Kaira OS" };
 export const dynamic = "force-dynamic";
@@ -15,9 +14,7 @@ const feedback = new Map([
 ]);
 
 export default async function CategoriesPage({ searchParams }: PageProps<"/app/categories">) {
-  const supabase = await createSupabaseServerClient();
-  const ownerId = await getOwnerId(supabase);
-  if (!supabase || !ownerId) redirect("/login");
+  const { supabase, ownerId } = await requireOwner();
 
   const { status } = await searchParams;
   const message = typeof status === "string" ? feedback.get(status) : undefined;

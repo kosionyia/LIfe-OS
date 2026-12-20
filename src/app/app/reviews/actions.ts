@@ -4,12 +4,11 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { isCalendarDate, lagosDate } from "@/lib/calendar-date";
 import { isUuid } from "@/lib/ids";
-import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
+import { requireOwner } from "@/lib/supabase/server";
 import { isReviewPeriod, reflectionFields, reflectionLimit, type Reflection, type ReviewPeriod } from "./model";
 
 export async function saveReview(period: ReviewPeriod, date: string, _previous: string | null, formData: FormData) {
-  const supabase = await createSupabaseServerClient();
-  if (!supabase || !(await getOwnerId(supabase))) redirect("/login");
+  const { supabase } = await requireOwner();
 
   if (!isReviewPeriod(period) || !isCalendarDate(date) || date > lagosDate()) {
     return "Choose a weekly or monthly period on or before today.";

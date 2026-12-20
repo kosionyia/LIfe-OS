@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { isUuid } from "@/lib/ids";
-import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
+import { requireOwner } from "@/lib/supabase/server";
 import { editGoal } from "../../actions";
 import { type Goal, getGoal, listGoals } from "../../data";
 import { GoalFields } from "../../goal-fields";
@@ -40,9 +40,7 @@ function eligibleParents(goals: Goal[], goalId: string) {
 }
 
 export default async function EditGoalPage({ params, searchParams }: PageProps<"/app/goals/[goalId]/edit">) {
-  const supabase = await createSupabaseServerClient();
-  const ownerId = await getOwnerId(supabase);
-  if (!supabase || !ownerId) redirect("/login");
+  const { supabase, ownerId } = await requireOwner();
 
   const { goalId } = await params;
   if (!isUuid(goalId)) notFound();

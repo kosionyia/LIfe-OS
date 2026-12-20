@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { isUuid } from "@/lib/ids";
-import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
+import { requireOwner } from "@/lib/supabase/server";
 import { readActivityDetails } from "../log/activity-details";
 import { getGoal, goalItemTable } from "./data";
 import { parseGoalDecimal } from "./goal-values";
@@ -22,13 +22,6 @@ function readRevision(formData: FormData) {
   const value = field(formData, "edit_revision");
   const revision = Number(value);
   return /^\d{1,10}$/.test(value) && revision <= 2147483647 ? revision : null;
-}
-
-async function requireOwner() {
-  const supabase = await createSupabaseServerClient();
-  const ownerId = await getOwnerId(supabase);
-  if (!supabase || !ownerId) redirect("/login");
-  return { supabase, ownerId };
 }
 
 function readGoalFields(formData: FormData) {

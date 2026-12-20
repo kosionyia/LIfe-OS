@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
+import { requireOwner } from "@/lib/supabase/server";
 import { listGoals } from "../goals/data";
 import { getGoalStatus, goalProgressMethods, isRecordedGoalMethod } from "../goals/model";
 import { HabitLogAction } from "../habits/habit-log-action";
@@ -16,9 +15,7 @@ const detailClass = "text-sm text-neutral-600 dark:text-neutral-400";
 const linkClass = "font-medium underline underline-offset-4";
 
 export default async function QuickLogPage({ searchParams }: PageProps<"/app/log">) {
-  const supabase = await createSupabaseServerClient();
-  const ownerId = await getOwnerId(supabase);
-  if (!supabase || !ownerId) redirect("/login");
+  const { supabase, ownerId } = await requireOwner();
 
   const [habits, goals, { entry }] = await Promise.all([
     listHabitProgress(supabase, ownerId),

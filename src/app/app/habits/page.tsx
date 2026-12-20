@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { HabitForm } from "./habit-form";
 import { HabitList } from "./habit-list";
 import { CheckoffFeedback } from "./habit-log-action";
 import { listHabitProgress } from "./progress";
-import { createSupabaseServerClient, getOwnerId } from "@/lib/supabase/server";
+import { requireOwner } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Habits | Kaira OS" };
 export const dynamic = "force-dynamic";
@@ -23,9 +22,7 @@ const feedback = new Map([
 ]);
 
 export default async function HabitsPage({ searchParams }: PageProps<"/app/habits">) {
-  const supabase = await createSupabaseServerClient();
-  const ownerId = await getOwnerId(supabase);
-  if (!supabase || !ownerId) redirect("/login");
+  const { supabase, ownerId } = await requireOwner();
 
   const [{ status, checkoff, entry }, categoryResult, habitResult] = await Promise.all([
     searchParams,
