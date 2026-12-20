@@ -31,6 +31,13 @@ export function isNumericGoalMethod(value: unknown): value is "accumulation" | "
   return value === "accumulation" || value === "snapshot";
 }
 
+export function keepsGoalTarget(
+  initialMethod: GoalProgressMethod, initialUnit: string | null,
+  method: GoalProgressMethod | null, unit: string,
+) {
+  return isNumericGoalMethod(method) && method === initialMethod && unit.trim() === initialUnit;
+}
+
 export type RecordedGoalMethod = "accumulation" | "snapshot" | "manual";
 
 export function isRecordedGoalMethod(value: unknown): value is RecordedGoalMethod {

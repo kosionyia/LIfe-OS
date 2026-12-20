@@ -72,7 +72,7 @@ export default async function EditGoalPage({ params, searchParams }: PageProps<"
       {current.error || !goal || categories.error || goals.error || (currentParent && !currentParent.data) ? (
         <p role="alert">Couldn’t load the goal details. Refresh to try again.</p>
       ) : (
-        <form action={editGoal} className={panelClass}>
+        <form action={editGoal.bind(null, goal.progress_method, goal.progress_unit)} className={panelClass}>
           <input type="hidden" name="goal_id" value={goal.id} />
           <input type="hidden" name="edit_revision" value={goal.edit_revision} />
           <GoalFields

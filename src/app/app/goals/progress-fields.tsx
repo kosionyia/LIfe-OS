@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import type { Goal } from "./data";
-import { goalProgressMethods, isGoalProgressMethod, isNumericGoalMethod } from "./model";
+import { goalProgressMethods, isGoalProgressMethod, isNumericGoalMethod, keepsGoalTarget } from "./model";
 import { inputClass, linkClass } from "./styles";
 import { TargetAmountFields } from "./target-amount-fields";
 
@@ -12,7 +12,7 @@ export function ProgressFields({ initial }: {
 }) {
   const [method, setMethod] = useState(initial?.progress_method ?? "binary");
   const [unit, setUnit] = useState(initial?.progress_unit ?? "");
-  const keepsTarget = initial && initial.progress_method === method && initial.progress_unit === unit.trim();
+  const keepsTarget = initial && keepsGoalTarget(initial.progress_method, initial.progress_unit, method, unit);
 
   return (
     <div className="space-y-4">

@@ -5,9 +5,12 @@ import { redirect } from "next/navigation";
 import { isUuid } from "@/lib/ids";
 import { requireOwner } from "@/lib/supabase/server";
 import { readActivityDetails } from "../log/activity-details";
-import { getGoal, goalItemTable } from "./data";
+import { goalItemTable } from "./data";
 import { parseGoalDecimal } from "./goal-values";
-import { isCalendarDate, isGoalItemKind, isGoalProgressMethod, isGoalStatusAction, isHorizon, isNumericGoalMethod, isRecordedGoalMethod } from "./model";
+import {
+  type GoalProgressMethod, isCalendarDate, isGoalItemKind, isGoalProgressMethod,
+  isGoalStatusAction, isHorizon, isNumericGoalMethod, isRecordedGoalMethod, keepsGoalTarget,
+} from "./model";
 
 function field(data: FormData, name: string) {
   const value = data.get(name);
@@ -51,7 +54,7 @@ function readGoalFields(formData: FormData) {
   } };
 }
 
-function readProgressSettings(formData: FormData, method: unknown) {
+function readProgressSettings(formData: FormData, method: GoalProgressMethod | null) {
   if (!isNumericGoalMethod(method)) return { progress_target: null, progress_unit: null, progress_baseline: null };
 
   const target = parseGoalDecimal(formData.get("progress_target"));
@@ -94,8 +97,8 @@ export async function createGoal(formData: FormData) {
   redirect("/app/goals?status=saved");
 }
 
-export async function editGoal(formData: FormData) {
-  const { supabase, ownerId } = await requireOwner();
+export async function editGoal(initialMethod: GoalProgressMethod, initialUnit: string | null, formData: FormData) {
+  const { supabase } = await requireOwner();
   const goalId = field(formData, "goal_id");
   if (!isUuid(goalId)) redirect("/app/goals");
 
@@ -105,21 +108,15 @@ export async function editGoal(formData: FormData) {
 
   const { values, error: invalid } = readGoalFields(formData);
   if (!values) redirect(`${path}?status=${invalid}`);
-  const progressMethod = formData.get("progress_method");
-  if (progressMethod !== null && !isGoalProgressMethod(progressMethod)) redirect(`${path}?status=invalid-progress`);
-  let progress = readProgressSettings(formData, progressMethod);
-  if (!progress && isNumericGoalMethod(progressMethod) && !formData.has("progress_target")) {
-    const { data: current, error } = await getGoal(supabase, ownerId, goalId);
-    if (error) redirect(`${path}?status=failed`);
-    if (current?.progress_method === progressMethod && current.progress_target !== null &&
-      current.progress_unit !== null && current.progress_unit === field(formData, "progress_unit")) {
-      progress = {
-        progress_target: current.progress_target,
-        progress_unit: current.progress_unit,
-        progress_baseline: current.progress_baseline,
-      };
-    }
-  }
+
+  const method = formData.get("progress_method");
+  if (method !== null && !isGoalProgressMethod(method)) redirect(`${path}?status=invalid-progress`);
+
+  // A null method tells edit_goal to preserve the stored settings, including the baseline.
+  const keepTarget = !formData.has("progress_target") &&
+    keepsGoalTarget(initialMethod, initialUnit, method, field(formData, "progress_unit"));
+  const progressMethod = keepTarget ? null : method;
+  const progress = readProgressSettings(formData, progressMethod);
   if (!progress) redirect(`${path}?status=invalid-progress-settings`);
 
   const { data: result, error } = await supabase.rpc("edit_goal", {

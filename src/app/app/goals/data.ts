@@ -14,9 +14,7 @@ export type Goal = {
   completed_at: string | null;
   archived_at: string | null;
   progress_method: GoalProgressMethod;
-  progress_target: string | null;
   progress_unit: string | null;
-  progress_baseline: string | null;
   category: { name: string };
 };
 
@@ -28,7 +26,7 @@ export type UpcomingGoalDeadline = DueGoalItem | { id: string; title: string; du
 
 function goalsQuery(supabase: SupabaseClient, ownerId: string) {
   return supabase.from("goals")
-    .select("id, category_id, edit_revision, parent_goal_id, title, horizon, starts_on, ends_on, created_at, completed_at, archived_at, progress_method, progress_target::text, progress_unit, progress_baseline::text, category:categories!inner(name)")
+    .select("id, category_id, edit_revision, parent_goal_id, title, horizon, starts_on, ends_on, created_at, completed_at, archived_at, progress_method, progress_unit, category:categories!inner(name)")
     .eq("owner_id", ownerId);
 }
 
