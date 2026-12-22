@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(10);
+select plan(15);
 
 select
   'ec3dbc24-a880-4620-a729-93ce9c21aa40'::uuid as owner_id,
@@ -33,7 +33,7 @@ insert into public.habit_versions (owner_id, habit_id, valid_from, weekdays, tra
 values (:'owner_id', :'reading_id', :'today'::date - 3, array[1,2,3,4,5,6,7], 'numeric', 20);
 insert into public.activity_logs (owner_id, habit_id, activity_on, quantity, idempotency_key)
 select :'owner_id', :'reading_id', :'today'::date - days_back, quantity, gen_random_uuid()
-from (values (6, 12), (5, 5), (5, 5), (4, 30), (3, 20), (2, 20), (1, 10), (0, 10)) as logs(days_back, quantity);
+from (values (6, 12), (5, 5), (5, 5), (4, 30), (3, 20), (2, 20), (1, 10), (0, 10), (-1, 20)) as logs(days_back, quantity);
 insert into public.habit_day_exceptions (owner_id, habit_id, local_date, kind)
 values (:'owner_id', :'reading_id', :'today'::date - 3, 'rest');
 insert into public.habit_checkoffs (owner_id, habit_id, activity_on)
@@ -42,6 +42,18 @@ from generate_series(1, 40) as days(days_back);
 
 set local role authenticated;
 set local request.jwt.claim.sub = :'owner_id';
+
+select is(
+  (select array_agg(local_date order by local_date)
+    from public.eligible_habit_days(:'reading_id', :'today'::date - 5, :'today'::date - 2)),
+  array[:'today'::date - 5, :'today'::date - 2],
+  'Both range endpoints count, but unscheduled and rest days between them do not'
+);
+select is(
+  (select count(*) from public.eligible_habit_days(:'reading_id', :'today', :'today'::date + 7)),
+  0::bigint,
+  'Neither a partially completed day today nor a future entry that meets its target counts'
+);
 
 select is(
   (select array[completed_days, eligible_days, current_streak, longest_streak]
@@ -85,6 +97,13 @@ select is(
   array[27, 28, 0, 40],
   'A skip takes effect immediately and preserves the longest streak'
 );
+select is(
+  (select array[(habit->>'completed_days')::integer, (habit->>'eligible_days')::integer]
+    from jsonb_array_elements(public.preview_review('weekly', :'today')#>'{metrics,habits}') as habit
+    where habit->>'id' = :'stretch_id'),
+  array[extract(isodow from :'today'::date)::integer - 1, extract(isodow from :'today'::date)::integer],
+  'The weekly review also counts today as eligible and unmet after a skip'
+);
 
 select is(
   public.record_habit_activity(:'reading_id', gen_random_uuid(), :'today', 10, null),
@@ -100,5 +119,9 @@ select is(
 
 set local request.jwt.claim.sub = 'ca5c0e92-6ca0-4919-b691-237d60e65341';
 select is((select count(*) from public.list_habit_consistency()), 0::bigint, 'A different user cannot read the owner’s habit metrics');
+select is((select count(*) from public.eligible_habit_days(:'stretch_id')), 0::bigint,
+  'A different user cannot read eligible dates for a known habit');
+select ok(not has_function_privilege('anon', 'public.eligible_habit_days(uuid,date,date)', 'execute'),
+  'Anonymous users cannot query eligible days');
 select * from finish();
 rollback;
